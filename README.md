@@ -1,0 +1,64 @@
+<div align="center">
+  <img src="docs/images/icon.png" width="90" alt="">
+  <h1>XOXHUB</h1>
+  <p>在 Mac 刘海下查看 AI 剩余额度、重置时间和任务完成提醒。</p>
+  <p><strong>macOS 14+ · Apple Silicon · SwiftUI · MIT</strong></p>
+  <p><a href="https://github.com/janellkienitzupu-png/XOXHUB/releases/latest"><strong>下载 Mac 安装包</strong></a>　·　<a href="XOXHUB/XOXHUB使用指南.md">使用指南</a>　·　<a href="XOXHUB/README.md">开发与测试</a></p>
+  <img src="docs/images/notch.png" width="440" alt="刘海面板中的四个智能体和剩余用量，使用演示数据">
+</div>
+
+## 开始使用
+
+1. 从 [Releases](https://github.com/janellkienitzupu-png/XOXHUB/releases/latest) 下载以 `.dmg` 结尾的文件，双击打开，把 **XOXHUB** 拖进 **Applications（应用程序）**。
+2. 在「应用程序」里双击 XOXHUB，会直接显示额度总览。希望从桌面打开时，可在访达选中应用，按 ⌘L 制作替身并放到桌面。
+3. 鼠标向上碰到屏幕顶部中央即可再次展开。悬停查看倒计时，点图标查看详情，长按可添加、移除、替换或交换智能体。
+
+应用不占用 Dock 或菜单栏。没有刘海的 Mac 使用主屏幕顶部中央。需要退出时，打开任一平台的详情，点右上角齿轮并滚动到底部。
+
+**首次打开**　发布包采用本地临时签名，尚未经过 Apple 公证。遇到开发者验证提示时，请先核对来源和文件校验值，参阅 [Apple 关于安全打开 App 的说明](https://support.apple.com/zh-cn/102445)。也可在本机从源码构建。
+
+## 连接你的工具
+
+| 服务 | 用量和重置时间 | 任务完成提醒 |
+| --- | --- | --- |
+| Codex | 已登录的本机 Codex App Server | 本地会话的完成和新回复记录 |
+| Antigravity | 已登录的 `agy usage --json` | 设置中启用 Stop 回调 |
+| Claude | 官方用量页或 Claude Code 状态栏 | Claude Code 回调或应用内网页 |
+| Grok | 官方用量页 | Grok Build 回调或应用内网页 |
+
+个人周期和官方额外重置分开显示。若原帖只提供大致日期，面板会标记「预计」。公告发布时间、双倍用量活动和重置卡到期日不会直接变成下次自动重置的时间。部分账号没有可读的余额或重置时刻，面板会显示当前状态。
+
+<div align="center">
+  <img src="docs/images/overview.png" width="305" alt="额度总览">
+  <img src="docs/images/calendar.png" width="305" alt="重置日历">
+  <p><sub>界面使用模拟数据</sub></p>
+  <img src="docs/images/toolbar.gif" width="232" alt="悬停与点击工具栏图标的回弹动效">
+</div>
+
+## 数据与隐私
+
+- 账号额度、首页布局、回调备份保存在本机。应用可读取本机 Codex 会话中的项目名、标题和任务摘要，通知可能显示这些内容。共享屏幕前可关闭弹窗。
+- Claude、Grok 使用独立的 WebKit 登录会话。可选的任务回调会更新对应客户端配置，修改前会备份。卸载前请先在设置里关闭回调和登录启动。
+- 应用运行时会访问四家公开的官方说明页，通过 Radar Ultra、ResetToken 和 Antigravity Resets 查找原帖链接，再向 X 核验发布者与内容。公开查询不发送个人额度和任务内容。覆盖受网络、账号权限和公告格式影响，可能漏报或延迟。
+- 详见 [数据来源、刷新频率及卸载方法](XOXHUB/XOXHUB使用指南.md)。
+
+## 从源码构建
+
+需要 Apple 芯片 Mac 和 Apple Command Line Tools。在仓库根目录执行以下命令。
+
+```sh
+./XOXHUB/build.sh
+open XOXHUB/build/XOXHUB.app
+```
+
+运行测试和制作安装包可使用下列命令。DMG 和 SHA-256 校验文件会写入 `dist/`。
+
+```sh
+./XOXHUB/build.sh build test
+./XOXHUB/build.sh
+./packaging/make-dmg.sh
+```
+
+## 许可证
+
+代码采用 [MIT 许可证](LICENSE)。各平台的名称与商标归其所有者所有。XOXHUB 是独立项目，与所列服务商没有隶属关系。

@@ -1,0 +1,57 @@
+# XOXHUB 开发与测试
+
+使用 macOS 14 或更新版本、Apple 芯片和 Apple Command Line Tools。无需外部依赖。本次使用 macOS 27.2.1、Swift 6.4.2 和 Swift 5 语言模式编译。
+
+在仓库的 XOXHUB 子目录中运行以下命令。
+
+```sh
+./build.sh
+./build.sh build test
+./build/Checks --render
+```
+
+构建产物在 build/XOXHUB.app。运行 `./build/Checks --verify` 会短暂显示面板和测试弹窗，在测试窗口内依次点击四个背光按钮并核对边缘像素，还会验证关闭、重新启用和隐藏后恢复的颜色。用 `./build/Checks --lighting-qa` 单独运行背光验收，并在当前目录导出窗口内容与背光合成的 PNG。--render 可传入本机额度快照的路径以渲染界面。用下列命令验证真实系统文件事件的投递。应在允许 FSEvents 的普通终端中运行。
+
+```sh
+dir="$(mktemp -d /private/tmp/tide-test-XXXXXX)"
+TIDE_TEMP_ROOT="$dir" ./build/Checks --signal-test "$PWD/build/XOXHUB.app/Contents/MacOS/XOXHUB"
+```
+
+`Quota.swift` 定义数据结构及官方输出解析，`Sources.swift` 处理 CLI 与回调，`Model.swift` 管理数据，`Desktop.swift` 控制窗口与鼠标触发，`Views.swift` 包含原生界面，`Portal.swift` 处理官方用量页面。`Lineup.swift`、`AgentPicker.swift` 和 `LinkEditor.swift` 管理布局、手势与链接。 `Hover.swift`、`TaskInfo.swift` 处理倒计时、完成摘要及其显示。
+
+安装到固定位置之后再在应用里启用相应回调。不要在应用运行时移动包文件。
+
+`Glow.swift` 在独立、忽略鼠标的窗口中绘制流动边框。测试程序可通过 `./build/Checks --render --loop` 导出 6 秒的 GIF 预览。
+
+运行 `./build/Checks --jelly-qa` 可在三列测试窗口中模拟触顶、悬停、切换和移开，检查面板回弹及图标轮廓的宽高和停稳状态，并在当前目录生成 `drop.gif`、`hover.gif`。可用 `--snapshot` 指定本地额度快照。不传快照时，程序使用未连接状态测试。
+
+运行 `./build/Checks --toast-qa` 会显示本地测试通知，检查从左到右的浮动顺序、连续弹窗、点击关闭和关闭背光时的动画，并在当前目录生成 `toast.gif`。
+
+`LightingStyle.swift` 包含四种背光样式和切换控件。`CodexIndex.swift` 只读检查本机线程库的最新发布记录。运行以下命令可在临时目录独立验证备用检测、未读标记和去重。
+
+```sh
+dir="$(mktemp -d /private/tmp/tide-test-XXXXXX)"
+TIDE_TEMP_ROOT="$dir" ./build/Checks --poll-test
+```
+
+## 双重置与后台同步
+
+`OfficialPage.swift` 读取四家官网说明页，`OfficialPost.swift` 校验 X 发布者、原帖编号、文本与日期，`PublicResets.swift` 发现链接、协调独立查询和缓存。个人余额与重置日期保存在独立的用量快照。网络查询使用临时会话。悬停面板由 `ResetPair.swift` 绘制。
+
+运行以下测试会查询公开页面和 X 官方接口，临时显示面板，在当前目录保存悬停、详情、日历和离线状态截图。可选参数 `--snapshot` 用于读取本机用量快照，截图会包含用量数值。默认单元测试使用本地样本。
+
+```sh
+dir="$(mktemp -d /private/tmp/tide-test-XXXXXX)"
+TIDE_TEMP_ROOT="$dir" ./build/Checks --resets-qa
+```
+
+## 工具栏和开关
+
+`GlassSwitch.swift` 绘制玻璃开关，`ToolbarTool.swift` 控制小图标的悬停和回弹。执行以下命令可在独立测试面板上依次悬停并点击刷新、日历、通知、设置，验收图标的升起、挤压、回弹与稳定状态，并在当前目录导出 `toolbar.gif`。开关颜色及位置测试包含在 `--verify` 中。
+
+```sh
+dir="$(mktemp -d /private/tmp/tide-test-XXXXXX)"
+TIDE_TEMP_ROOT="$dir" ./build/Checks --toolbar-qa
+```
+
+`NoticeDiscovery.swift` 从多个公开索引中查找链接。只有已通过平台和原帖验证的内容才能用于公告。近期公告类型由 `RecentNotice.swift` 识别，发布时间独立于个人限额、未来倒计时与日历事件。
