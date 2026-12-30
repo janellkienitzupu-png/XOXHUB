@@ -8,6 +8,9 @@ func runTests()throws {
         if !v {print("FAIL",label);exit(1)}
         n+=1
     }
+    check(Agent.builtin(.agy).title=="Antigravity" && TaskInfo.label(.agy)=="Antigravity","consistent Antigravity label")
+    try testGravity(check)
+    try testAlerts(check)
     try testResetSources(check)
     try testRecentNotices(check)
     let c=ReadQuota.codex(["rateLimits":["primary":["usedPercent":3,"windowDurationMins":10080,"resetsAt":1799114752]]])
@@ -37,7 +40,7 @@ func runTests()throws {
     check(!Link.shouldNotify(.claude,["agent_id":"s"]),"Claude child")
     let tmp=URL(fileURLWithPath:"/private/tmp/tide-test-"+UUID().uuidString)
     defer {try? files.removeItem(at:tmp)}
-    for s in [Service.agy,.grok,.claude] {
+    for s in Service.allCases {
         let original:Dict=["unrelated":true,"hooks":["Stop":[["hooks":[["type":"command","command":"existing"]]]]],"statusLine":["type":"command","command":"existing"]]
         try save(JSONSerialization.data(withJSONObject:original),to:Link.location(s,root:tmp))
         try Link.change(s,enable:true,root:tmp)
@@ -242,7 +245,7 @@ func runTests()throws {
     if source != "--render",let data=try? Data(contentsOf:URL(fileURLWithPath:source)),let values=try? JSONDecoder().decode([Snapshot].self,from:data){for v in values{store.values[v.provider]=v}}
     for service in Service.allCases {store.last[service]=Date()}
     store.log=[Event.example]
-    for key in ["mini","mini-five","mini-six","mini-seven","mini-eight","mini-eight-clock","mini-full","mini-three","mini-two","mini-one","mini-zero","mini-three-edit","mini-three-hover","mini-two-hover","mini-one-link","mini-clock","mini-agy","mini-missing","mini-picker","mini-add","mini-link","mini-edit","editor","overview","dates","detail","settings","notices","grok","toast","mini-test"] {
+    for key in ["mini","mini-five","mini-six","mini-seven","mini-eight","mini-eight-clock","mini-full","mini-three","mini-two","mini-one","mini-zero","mini-three-edit","mini-agy-picker","mini-agy-choice","mini-three-hover","mini-two-hover","mini-one-link","mini-clock","mini-agy","mini-missing","mini-picker","mini-add","mini-link","mini-edit","editor","overview","dates","detail","settings","notices","grok","toast","mini-test"] {
         store.lineup=Lineup()
         store.editing=nil;store.hoveredIndex=nil
         store.expanded = !key.hasPrefix("mini")
@@ -252,6 +255,8 @@ func runTests()throws {
         if key=="mini-zero" {store.lineup.put(.empty,at:0)}
         if key=="mini-one-link" {store.lineup.put(.link(Shortcut.presets[1]),at:0)}
         if key=="mini-three-edit" {store.edit(3)}
+        if key=="mini-agy-picker" {store.edit(1)}
+        if key=="mini-agy-choice" {store.lineup.put(.empty,at:1);store.edit(1)}
         if let extra=["mini-five":1,"mini-six":2,"mini-seven":3,"mini-eight":4,"mini-eight-clock":4,"mini-full":4][key] {
             for i in 0..<extra {store.lineup.put(.link(Shortcut.presets[i]),at:4+i)}
             if key=="mini-full" {store.edit(4)}
@@ -310,6 +315,24 @@ func runTests()throws {
     app.setActivationPolicy(.accessory)
     let d=Desktop()
     d.layout()
+    for side:CGFloat in [13,16,17,22,26,36,82] {
+        let renderer=ImageRenderer(content:PlatformMark(service:.codex,side:side))
+        renderer.scale=2
+        guard let frame=renderer.cgImage else{throw Issue("Codex icon missing")}
+        let bitmap=NSBitmapImageRep(cgImage:frame)
+        var light=0,dark=0,blue=0
+        for x in 0..<frame.width {
+            for y in 0..<frame.height {
+                guard let c=bitmap.colorAt(x:x,y:y)?.usingColorSpace(.sRGB),c.alphaComponent>0.9 else{continue}
+                if c.redComponent>0.9 {light+=1}
+                if c.blueComponent<0.56 {dark+=1}
+                if c.blueComponent-c.redComponent>0.35 {blue+=1}
+            }
+        }
+        let pixels=frame.width*frame.height
+        guard light>pixels/3,dark>pixels/20,blue==0 else{throw Issue("Codex white tile or dark emblem missing at \(side) pt")}
+    }
+    print("PASS Codex white tile and dark symbol at 7 sizes")
     print("Notch",d.target,"panel",d.region)
     guard let p=d.panel else {throw Issue("no display")}
     let active=NSWorkspace.shared.frontmostApplication?.bundleIdentifier
@@ -461,15 +484,41 @@ func signalTest()throws {
     var got=[Service]()
     var status=false
     var events=[Service:Event]()
-    watch.received={e in got.append(e.service);events[e.service]=e}
+    var lineup=Lineup()
+    lineup.put(.link(Shortcut.presets[0]),at:4)
+    try save(JSONEncoder().encode(lineup),to:support.appendingPathComponent("Home.json"))
+    var waiting=[Service]()
+    var extra=[Event]()
+    watch.received={e in
+        guard let s=e.service else{extra.append(e);return}
+        if e.needsApproval {waiting.append(s)} else {got.append(s);events[s]=e}
+    }
     watch.status={s in if s.cells.first?.percent=="83%" {status=true}}
     watch.start()
     RunLoop.current.run(until:Date().addingTimeInterval(0.8))
     let executable=URL(fileURLWithPath:arguments.last!)
-    for (cmd,s,input) in [("--finished","agy",#"{"hookEventName":"Stop","fullyIdle":true,"terminationReason":"NO_TOOL_CALL","workspacePaths":["/apps/调色台"],"lastUserInput":"调整亮度"}"#),("--finished","agy",#"{"hookEventName":"Stop","terminationReason":"USER_CANCELED"}"#),("--finished","claude",#"{"hook_event_name":"Stop","cwd":"/apps/工作台","last_assistant_message":"已导出表格"}"#),("--finished","grok",#"{"hookEventName":"UserPromptSubmit","sessionId":"session1","prompt":"整理工作进展"}"#),("--finished","grok",#"{"hookEventName":"Stop","sessionId":"session1","workspaceRoot":"/apps/工作台","status":"completed"}"#),("--status","claude",#"{"rate_limits":{"five_hour":{"used_percentage":17,"resets_at":1799114752}}}"#)] {
-        let p=Process(),pipe=Pipe()
-        p.executableURL=executable;p.arguments=[cmd,s];p.standardInput=pipe;p.standardOutput=FileHandle.nullDevice
+    let fixtures=[
+        ("agy",#"{"hookEventName":"Stop","fullyIdle":true,"error":"","terminationReason":"NO_TOOL_CALL","workspacePaths":["/apps/调色台"],"lastUserInput":"调整亮度"}"#),
+        ("agy",#"{"hookEventName":"Stop","terminationReason":"USER_CANCELED"}"#),
+        ("codex",#"{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"never disclose"}} "#),
+        ("claude",#"{"hook_event_name":"PermissionRequest","tool_name":"Write"}"#),
+        ("claude",#"{"hook_event_name":"Stop","cwd":"/apps/工作台","last_assistant_message":"已导出表格"}"#),
+        ("grok",#"{"hookEventName":"UserPromptSubmit","sessionId":"session1","prompt":"整理工作进展"}"#),
+        ("grok",#"{"hookEventName":"Notification","notificationType":"permission_prompt","sessionId":"session1"}"#),
+        ("grok",#"{"hookEventName":"Notification","notificationType":"idle_prompt","sessionId":"session1"}"#),
+        ("grok",#"{"hookEventName":"Stop","sessionId":"session1","workspaceRoot":"/apps/工作台","status":"completed"}"#),
+        ("status",#"{"rate_limits":{"five_hour":{"used_percentage":17,"resets_at":1799114752}}}"#),
+        ("custom",#"{"event":"approval","agent":"Gemini","project":"工作台","tool":"Edit"}"#),
+        ("custom",#"{"event":"completed","agent":"Gemini","project":"工作台","task":"已导出"}"#)]
+    for (s,input) in fixtures {
+        let p=Process(),pipe=Pipe(),out=Pipe()
+        p.executableURL=executable
+        p.arguments=s=="custom" ? ["--agent-event"]:s=="status" ? ["--status","claude"]:["--finished",s]
+        p.standardInput=pipe;p.standardOutput=out
         try p.run();try pipe.fileHandleForWriting.write(contentsOf:Data(input.utf8));try pipe.fileHandleForWriting.close();p.waitUntilExit()
+        let reply=out.fileHandleForReading.readDataToEndOfFile()
+        guard p.terminationStatus==0 else{throw Issue("Callback failed "+s)}
+        if Link.waiting(json(Data(input.utf8)) ?? [:]) && !reply.isEmpty {throw Issue("Permission callback returned a decision")}
     }
     let date=ISO8601DateFormatter().string(from:Date().addingTimeInterval(1))
     let row="{\"timestamp\":\"\(date)\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"test-1\"}}\n"
@@ -481,7 +530,9 @@ func signalTest()throws {
     RunLoop.current.run(until:Date().addingTimeInterval(3))
     print("Signals",got.map{$0.rawValue},"status",status)
     guard events[.codex]?.project=="潮汐",events[.codex]?.info=="已完成倒计时",events[.agy]?.project=="调色台",events[.agy]?.info=="任务 · 调整亮度",events[.claude]?.info=="已导出表格",events[.grok]?.info=="任务 · 整理工作进展" else {print("Unexpected event metadata",events);exit(1)}
-    print("All project + task metadata checks passed")
+    guard waiting==[.codex,.claude,.grok],extra.count==2,extra.first?.needsApproval==true,
+          extra.last?.agent == .link(Shortcut.presets[0]),extra.last?.info=="已导出" else {throw Issue("lost approval / custom event")}
+    print("PASS four completions, three approval hooks (empty stdout), custom agent confirmation and completion")
     if got.count != 4 || Set(got) != Set(Service.allCases) || !status {exit(1)}
 }
 

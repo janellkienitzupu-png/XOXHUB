@@ -88,7 +88,7 @@ struct ResetPair:View {
                               value:ResetReading(agent:agent,store:store).time,color:Color(white:0.83))
                 } else {
                     HStack(spacing:2) {
-                        Text(agent.compactTitle+(weekly.flatMap{$0.expired(store.now) ? nil:" · 剩余 "+$0.percent} ?? ""))
+                        Text(agent.title+(weekly.flatMap{$0.expired(store.now) ? nil:" · 剩余 "+$0.percent} ?? ""))
                         Spacer(minLength:0)
                         Text(value.deadline)
                     }.font(.system(size:10)).monospacedDigit().foregroundStyle(Color(white:0.68))

@@ -40,7 +40,7 @@ extension OfficialPost {
         case .agy:
             guard body.contains("gemini") || body.contains("antigravity") else{return nil}
             let fixed=body.captures(#"without changing (?:your |the )?weekly refresh|weekly refresh (?:time )?(?:won't|will not|doesn't) change"#) != nil
-            return result(.automatic,body.contains("gemini") ? "Gemini 重置":"反重力重置",unchanged:fixed)
+            return result(.automatic,body.contains("gemini") ? "Gemini 重置":"Antigravity 重置",unchanged:fixed)
         case .grok:
             if body.contains("grok bot") {return result(.automatic,"Grok Bot 重置")}
             if body.contains("grok build") {return result(.automatic,"Grok Build 重置")}

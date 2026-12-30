@@ -50,7 +50,7 @@ struct HoverClock:View {
         let value=ResetReading(agent:agent,store:store)
         let timed=agent.service != nil || agent.shortcut?.reset != nil
         let dense=store.lineup.active.count>4
-        let heading=dense && value.title != agent.title ? agent.compactTitle+" · "+value.title:value.title
+        let heading=dense && value.title != agent.title ? agent.title+" · "+value.title:value.title
         VStack(spacing:3) {
             HStack(spacing:4) {
                 Text(heading).lineLimit(1).minimumScaleFactor(0.85)
@@ -77,7 +77,7 @@ struct Toast:View {
         let t=motion.elapsed
         return Button(action:action) {
             HStack(alignment:.center,spacing:12){
-                PlatformMark(service:event.service,side:26)
+                AgentMark(agent:event.agent,side:26)
                     .modifier(FloatingMark(age:t-0.055))
                 VStack(alignment:.leading,spacing:event.displayThread == nil ? 4:2){
                     HStack(spacing:5) {
@@ -85,12 +85,14 @@ struct Toast:View {
                         Spacer(minLength:1)
                         if test { Text("测试").font(.system(size:10)).foregroundStyle(Color(white:0.60)).toastWave(t-0.41) }
                         Group {
-                            if event.service == .codex && event.displayThread != nil {
+                            if event.needsApproval {
+                                Image(systemName:"hand.raised.fill").font(.system(size:11))
+                            } else if event.service == .codex && event.displayThread != nil {
                                 Circle().fill(Color(red:0.09,green:0.55,blue:1)).frame(width:7,height:7)
                             } else {Image(systemName:"checkmark.circle.fill").font(.system(size:11))}
                         }.modifier(FloatingMark(age:t-0.47))
                         Text(event.headline).font(.system(size:10.5)).toastWave(t-0.515)
-                    }.font(.system(size:12)).lineLimit(1).foregroundStyle(Color(red:0.54,green:0.93,blue:0.76))
+                    }.font(.system(size:12)).lineLimit(1).foregroundStyle(event.needsApproval ? Color(red:1,green:0.74,blue:0.39):Color(red:0.54,green:0.93,blue:0.76))
                     if let thread=event.displayThread {
                         Text(thread).font(.system(size:13,weight:.semibold)).foregroundStyle(.white)
                             .lineLimit(1).truncationMode(.middle).toastWave(t-0.165)

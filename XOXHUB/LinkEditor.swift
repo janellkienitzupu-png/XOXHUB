@@ -5,9 +5,11 @@ struct LinkDraft {
     var name:String
     var address:String
     var percent:String
+    var nativeID:String?
     var scheduled:Bool
     var date:Date
     init(_ item:Shortcut?=nil) {
+        nativeID=item?.nativeID
         name=item?.name ?? ""
         address=item?.url.absoluteString ?? ""
         percent=item?.remaining.map{String($0).replacingOccurrences(of:#"\.0$"#,with:"",options:.regularExpression)} ?? ""
@@ -27,7 +29,7 @@ struct LinkDraft {
         }
         let reset=Calendar.current.dateInterval(of:.minute,for:date)?.start ?? date
         if scheduled && reset<=now {throw Issue("请选择未来的重置时间，或取消勾选。")}
-        return Shortcut(name:label,url:url,remaining:left,reset:scheduled ? reset:nil)
+        return Shortcut(name:label,url:url,remaining:left,reset:scheduled ? reset:nil,nativeID:nativeID)
     }
 }
 
@@ -48,6 +50,11 @@ struct LinkEditor:View {
         self.index=index;self.old=old;self.commit=commit;self.cancel=cancel
         _form=StateObject(wrappedValue:EditorState(old))
     }
+    var appLabel:String {
+        guard let id=form.draft.nativeID else{return "自动匹配"}
+        if id.isEmpty {return "不关联"}
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier:id)?.deletingPathExtension().lastPathComponent ?? id
+    }
     var body:some View {
         VStack(alignment:.leading,spacing:11){
             HStack(spacing:8){
@@ -58,6 +65,22 @@ struct LinkEditor:View {
             }.font(.system(size:14))
             HStack{Text("网址").frame(width:38,alignment:.leading);TextField("https://…",text:$form.draft.address).focused($writing)}
             HStack{Text("名称").frame(width:38,alignment:.leading);TextField("可选，默认使用域名",text:$form.draft.name)}
+            HStack {
+                Text("桌面应用")
+                Spacer()
+                Menu {
+                    Button("自动匹配"){form.draft.nativeID=nil}
+                    Button("不关联"){form.draft.nativeID=""}
+                    Divider()
+                    ForEach(NSWorkspace.shared.runningApplications.filter{
+                        $0.activationPolicy == .regular && $0.bundleIdentifier != nil
+                    }.sorted{($0.localizedName ?? "")<($1.localizedName ?? "")},id:\.processIdentifier) {app in
+                        Button(app.localizedName ?? "应用"){form.draft.nativeID=app.bundleIdentifier}
+                    }
+                } label: {
+                    Text(appLabel).lineLimit(1).truncationMode(.middle)
+                }.frame(width:182)
+            }
             Divider()
             HStack {
                 Text("剩余额度")
@@ -72,7 +95,7 @@ struct LinkEditor:View {
                 DatePicker("重置",selection:$form.draft.date,displayedComponents:[.date,.hourAndMinute]).datePickerStyle(.field)
                     .labelsHidden().disabled(!form.draft.scheduled)
             }
-            Text(form.warning.isEmpty ? "链接用默认浏览器打开。额度和时间需手动更新，不提供自动完成提醒。":form.warning)
+            Text(form.warning.isEmpty ? "点图标打开对话并接收提醒。要识别已关联应用的按钮，请在设置开启桌面识别。":form.warning)
                 .font(.system(size:11)).foregroundStyle(form.warning.isEmpty ? Color.secondary:Color.orange)
                 .fixedSize(horizontal:false,vertical:true).frame(height:32,alignment:.topLeading)
             HStack{

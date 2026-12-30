@@ -4,18 +4,37 @@ import SwiftUI
 struct PlatformMark:View {
     let service:Service
     var side:CGFloat=18
+    private static let knot:Path = {
+        var turn=Path()
+        turn.move(to:CGPoint(x:0,y:19/sqrt(3.0)))
+        turn.addLine(to:CGPoint(x:-19,y:0))
+        turn.addLine(to:CGPoint(x:-19,y:-15.45))
+        turn.addArc(center:CGPoint(x:-4,y:-15.45),radius:15,startAngle:.degrees(180),endAngle:.degrees(316.3),clockwise:false)
+        var path=Path()
+        for i in 0..<6 {path.addPath(turn,transform:CGAffineTransform(rotationAngle:CGFloat(i) * .pi / 3))}
+        return path
+    }()
     var body:some View {
         Canvas {context,size in
             context.scaleBy(x:size.width/24,y:size.height/24)
             func point(_ x:CGFloat,_ y:CGFloat)->CGPoint {CGPoint(x:x,y:y)}
             switch service {
             case .codex:
-                let background=Path(roundedRect:CGRect(x:0.5,y:0.5,width:23,height:23),cornerRadius:7,style:.continuous)
-                context.fill(background,with:.linearGradient(Gradient(colors:[Color(red:0.22,green:0.8,blue:1),Color(red:0.07,green:0.37,blue:1)]),startPoint:point(5,1),endPoint:point(18,23)))
-                var prompt=Path()
-                prompt.move(to:point(6,7.8));prompt.addLine(to:point(10.3,12));prompt.addLine(to:point(6,16.2))
-                prompt.move(to:point(12.8,16.2));prompt.addLine(to:point(18,16.2))
-                context.stroke(prompt,with:.color(.white),style:StrokeStyle(lineWidth:2.35,lineCap:.round,lineJoin:.round))
+                // Draw the six turns at native resolution, down to the 13 pt tile.
+                let tile=Path(roundedRect:CGRect(x:0.25,y:0.25,width:23.5,height:23.5),cornerRadius:6.25,style:.continuous)
+                context.fill(tile,with:.linearGradient(Gradient(colors:[.white,Color(white:0.965)]),startPoint:point(12,2),endPoint:point(12,24)))
+                context.translateBy(x:12,y:12)
+                context.scaleBy(x:23.5/82,y:23.5/82)
+                let knot=Self.knot
+                let width:CGFloat=side<17 ? 4.65:side<24 ? 4.15:3.85
+                let line=StrokeStyle(lineWidth:width,lineCap:.round,lineJoin:.round)
+                let ink=Gradient(colors:[Color(red:0.32,green:0.34,blue:0.42),Color(red:0.14,green:0.16,blue:0.22),Color(red:0.08,green:0.10,blue:0.15)])
+                context.stroke(knot,with:.linearGradient(ink,startPoint:point(0,-31),endPoint:point(0,30)),style:line)
+                if side>=24 {
+                    let sheen=Gradient(colors:[Color.white.opacity(0.27),Color.white.opacity(0.03)])
+                    context.stroke(knot,with:.linearGradient(sheen,startPoint:point(0,-29),endPoint:point(0,7)),
+                                   style:StrokeStyle(lineWidth:1.45,lineCap:.round,lineJoin:.round))
+                }
             case .agy:
                 let p=Path { p in
                     p.move(to:point(0.6,18))

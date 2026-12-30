@@ -106,7 +106,7 @@ private struct Overview:View {
                             Spacer()
                             if let service=s.service {
                                 Text(store.busy.contains(service) ? "同步中" : (store.errors[service] == nil ? "连接账号":"检查连接")).font(.system(size:11)).foregroundStyle(warm)
-                            } else {Text(s == .empty ? "添加智能体":"打开链接").font(.system(size:11)).foregroundStyle(warm)}
+                            } else {Text(s == .empty ? "添加智能体":"打开对话").font(.system(size:11)).foregroundStyle(warm)}
                         }
                         Image(systemName:"chevron.right").font(.system(size:9,weight:.medium)).foregroundStyle(dim)
                     }.monospacedDigit().lineLimit(1).minimumScaleFactor(0.85).padding(.horizontal,7).frame(height:34)
@@ -151,7 +151,7 @@ private struct Dates:View {
                             Button{store.selectAgent(v.provider)} label:{
                                 HStack(spacing:6) {
                                     Text(fmt(v.at,"MM/dd")).fontWeight(.semibold).foregroundStyle(v.forecast ? forecastTint:v.provider.tint)
-                                    Text(v.provider.compactTitle).fontWeight(.medium)
+                                    Text(v.provider.title).fontWeight(.medium)
                                     Text(v.item.name=="每周" ? "个人周重置":compact(v.item.name).replacingOccurrences(of:"Gemini·",with:"")).foregroundStyle(v.forecast ? forecastTint:dim).lineLimit(1).minimumScaleFactor(0.78)
                                     Spacer(minLength:0)
                                     Text(v.forecast ? fmt(v.at,"HH:mm")+" 前":v.item.dayOnly ? "待定":(v.item.estimated ? "约 ":"")+fmt(v.at,"HH:mm")).foregroundStyle(v.forecast ? forecastTint:tone).fixedSize()
@@ -217,7 +217,7 @@ private struct Detail:View {
             HStack(spacing:12){
                 if s.web {
                     Button(snap==nil ? "连接用量页":"用量页"){store.open(s)}
-                    Button("网页版任务"){store.open(s,chat:true)}
+                    Tool("globe","打开 "+s.title+" 对话",true,inCalendar:true){store.open(s,chat:true)}
                     if snap != nil || store.windows[s] != nil || store.chats[s] != nil || UserDefaults.standard.bool(forKey:"web-"+s.id) {
                         Button("断开"){store.disconnect(s)}.foregroundStyle(.orange)
                     }
@@ -241,31 +241,35 @@ private struct Notices:View {
     var body:some View {
         VStack(spacing:5){
             HStack {
-                Text(store.alerts ? "已开启完成提醒":"已关闭弹窗").foregroundStyle(dim)
+                Text(store.alerts ? "任务提醒已开启":"已关闭弹窗").foregroundStyle(dim)
                 Spacer()
-                Button("测试弹窗"){store.test()}.foregroundStyle(warm)
+                Button("测试确认"){store.test(true)}.foregroundStyle(warm)
+                Button("测试完成"){store.test()}.foregroundStyle(warm)
             }.frame(height:23)
             if store.log.isEmpty {
                 VStack(spacing:9) {
                     Image(systemName:"bell").font(.system(size:16))
-                    Text("本次运行还没有任务完成")
+                    Text("本次运行还没有任务提醒")
                 }.foregroundStyle(dim).frame(maxHeight:.infinity)
             } else {
                 ScrollView {
                     ForEach(store.log){event in
+                        Button {store.visit(event)} label:{
                         HStack(alignment:.top,spacing:7) {
-                            PlatformMark(service:event.service,side:17)
+                            AgentMark(agent:event.agent,side:17)
                             VStack(alignment:.leading,spacing:3){
                                 HStack(spacing:5) {
-                                    Text(event.source).fontWeight(.semibold)
+                                    Text(event.source).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
                                     if let project=event.displayProject {Text(project).foregroundStyle(dim).lineLimit(1)}
                                     Spacer(minLength:0)
+                                    Text(event.headline).foregroundStyle(event.needsApproval ? warm:Color.mint).fixedSize()
                                     Text(fmt(event.date,"HH:mm")).monospacedDigit().foregroundStyle(dim)
                                 }
                                 if let thread=event.displayThread {Text(thread).fontWeight(.semibold).lineLimit(2)}
                                 Text(event.info).foregroundStyle(tone).fixedSize(horizontal:false,vertical:true)
                             }
-                        }.font(.system(size:11)).padding(.vertical,4)
+                        }.font(.system(size:11)).padding(.vertical,4).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
                     }
                 }
             }
@@ -293,13 +297,13 @@ private struct PreferenceSwitch:ToggleStyle {
     }
 }
 
-private struct Preferences:View {
+struct Preferences:View {
     @ObservedObject var store:Store
     var body:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:7){
                 HStack {
-                    Toggle("任务完成弹窗",isOn:$store.alerts)
+                    Toggle("完成与审批提醒",isOn:$store.alerts)
                     Spacer()
                     Toggle("登录时启动",isOn:Binding(get:{store.autoStart},set:{_ in store.toggleStartup()}))
                 }
@@ -315,12 +319,31 @@ private struct Preferences:View {
                         PlatformMark(service:s,side:14)
                         Text(s == .claude ? "Claude Code":s == .grok ? "Grok Build":s.title)
                         Spacer()
-                        if s.web { Button("网页版任务"){store.open(s,chat:true)}.foregroundStyle(warm) }
-                        if s == .codex {Text("本地完成记录").foregroundStyle(dim)}
-                        else {Toggle("连接"+s.title,isOn:Binding(get:{store.linked.contains(s)},set:{store.hook(s,enable:$0)})).toggleStyle(PreferenceSwitch(showsLabel:false))}
+                        if s.web { Tool("globe","打开 "+s.title+" 对话",true,inCalendar:true){store.open(s,chat:true)} }
+                        if s == .codex {Text("审批回调").font(.system(size:10.5)).foregroundStyle(dim)}
+                        Toggle("连接"+s.title,isOn:Binding(get:{store.linked.contains(s)},set:{store.hook(s,enable:$0)}))
+                            .toggleStyle(PreferenceSwitch(showsLabel:false))
                     }.frame(height:19)
                 }
-                Text("连接会备份并添加 Stop 回调，Grok Build 还会关联本轮任务简述。重启对应客户端后生效。Claude Code 未自定义状态栏时同步用量。网页版任务仅识别从这里打开的对话，手动停止也会提示。")
+                ForEach(store.lineup.slots.compactMap(\.shortcut),id:\.url){link in
+                    HStack(spacing:8) {
+                        AgentMark(agent:.link(link),side:14)
+                        Text(link.name).lineLimit(1)
+                        Spacer()
+                        Tool("globe","打开 "+link.name+" 对话",true,inCalendar:true){store.openChat(link)}
+                    }.frame(height:19)
+                }
+                divider.frame(height:1)
+                HStack {
+                    Toggle("桌面识别",isOn:Binding(get:{store.desktopAlerts},set:{store.toggleDesktop($0)}))
+                    Spacer()
+                    if store.desktopAlerts && !NativeWatch.trusted {
+                        Button("授权辅助功能 ↗"){store.toggleDesktop(true)}.foregroundStyle(warm)
+                    } else {
+                        Text("仅识别应用按钮").foregroundStyle(dim).font(.system(size:10.5))
+                    }
+                }
+                Text("Codex 完成自动提醒，审批回调需在 Codex 设置中审核。其他回调开启后请重启客户端。点地球打开对话并保留窗口。桌面识别用于补充 Grok Bot、Claude Duet 等应用的提示。")
                     .foregroundStyle(dim).font(.system(size:10.5)).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
                 HStack{
                     Button("Grok Bot 通知说明 ↗"){store.official("https://docs.grok.com/grok-bot/settings-and-notifications")}.foregroundStyle(warm)

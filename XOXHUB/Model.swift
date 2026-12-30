@@ -81,6 +81,18 @@ final class Store:ObservableObject {
     let monitor=Completions()
     var windows=[Service:Portal]()
     var chats=[Service:Portal]()
+    var customChats=[URL:Portal]()
+    let native=NativeWatch()
+    @Published var desktopAlerts=UserDefaults.standard.bool(forKey:"desktopAgentAlerts") {
+        didSet {UserDefaults.standard.set(desktopAlerts,forKey:"desktopAgentAlerts")}
+    }
+    func toggleDesktop(_ value:Bool) {
+        desktopAlerts=value
+        if value && !NativeWatch.trusted {
+            close?()
+            official("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+        }
+    }
     var popup:((Event,Bool)->Void)?
     var close:(()->Void)?
     let cache=support.appendingPathComponent("Quotas.json")
@@ -109,6 +121,11 @@ final class Store:ObservableObject {
             for snap in snapshots {values[snap.provider]=snap}
         }
         linked=Set(Service.allCases.filter{Link.enabled($0)})
+        for s in linked where Link.needsUpdate(s) {
+            do {try Link.change(s,enable:true)}
+            catch {feedback(s.title+" 的审批提醒未连接，请重新开启")}
+        }
+        native.start(self)
         monitor.received={ [weak self] event in self?.onEvent(event) }
         monitor.status={ [weak self] s in
             if s.updated > self?.values[.claude]?.updated ?? Date.distantPast { self?.accept(s) }
@@ -177,17 +194,64 @@ final class Store:ObservableObject {
         return now.timeIntervalSince(value.updated)>660 || errors[s] != nil || value.source.contains("导入")
     }
     func onEvent(_ event:Event) {
-        if log.contains(where:{$0.id==event.id}){return}
+        guard event.agent != .empty,!log.contains(where:{$0.id==event.id}) else{return}
+        if let shortcut=event.shortcut,!lineup.slots.contains(where:{$0.shortcut?.url==shortcut.url}) {return}
+        // An early Stop may beat the transcript write. Match that one unkeyed
+        // callback to the later verified step without hiding the next turn.
+        if event.service == .agy,!event.needsApproval,let cid=event.session,
+           let i=log.firstIndex(where:{$0.service == .agy && !$0.needsApproval && $0.session==cid}),
+           (event.gravityRecord==true) != (log[i].gravityRecord==true),
+           (event.requestID==nil || log[i].requestID==nil),abs(event.date.timeIntervalSince(log[i].date))<8 {
+            if event.gravityRecord==true {
+                log[i].requestID=event.requestID;log[i].threadName=event.threadName
+                if log[i].work==nil || log[i].isRequest==true {log[i].work=event.work;log[i].isRequest=false}
+            }
+            return
+        }
+        if let key=event.requestID,log.contains(where:{other in
+            other.needsApproval==event.needsApproval && other.agent.key==event.agent.key && other.session==event.session && other.requestID==key
+        }) {return}
+        if event.needsApproval {
+            if event.isWeb != true,let prior=log.first(where:{$0.service==event.service && $0.service != nil && $0.isWeb != true}),
+               prior.needsApproval,abs(prior.date.timeIntervalSince(event.date))<3,
+               (prior.nativeWindow == true) != (event.nativeWindow == true) {return}
+        }
         log.insert(event,at:0)
         if log.count>30 {log.removeLast()}
         if alerts {popup?(event,false)}
+        guard !event.needsApproval,let service=event.service else{return}
         DispatchQueue.main.asyncAfter(deadline:.now()+3){[weak self] in
             guard let self,self.monitoring else {return}
-            self.refreshAccount(event.service,force:true)
+            self.refreshAccount(service,force:true)
             self.refreshSchedule()
         }
     }
-    func test() {popup?(Event.example,true)}
+    func test(_ waiting:Bool=false) {
+        let service=lineup.slots.compactMap(\.service).first ?? .codex
+        popup?(Event(service:service,date:Date(),source:TaskInfo.label(service),project:"项目示例",
+            work:waiting ? "请确认是否允许修改文件":"已更新首页布局",approval:waiting),true)
+    }
+    func visit(_ event:Event) {
+        if let item=event.shortcut,let current=lineup.slots.compactMap(\.shortcut).first(where:{$0.url==item.url}) {
+            if event.nativeWindow==true,let id=current.appID,let app=NSRunningApplication.runningApplications(withBundleIdentifier:id).first {
+                close?();app.activate()
+            } else if let pid=event.terminalPID,let app=NSRunningApplication(processIdentifier:pid),Link.terminalIDs.contains(app.bundleIdentifier ?? "") {
+                close?();app.activate()
+            } else if event.isWeb==true {openChat(current)} else {launch(current)}
+        } else if let service=event.service {
+            if event.isWeb==true {open(service,chat:true)}
+            else if let pid=event.terminalPID,let app=NSRunningApplication(processIdentifier:pid),
+                    Link.terminalIDs.contains(app.bundleIdentifier ?? "") {close?();app.activate()}
+            else {close?();localApp(service)}
+        } else {feedback("这个智能体已移除")}
+    }
+    func openChat(_ item:Shortcut) {
+        guard let url=Shortcut.validate(item.url.absoluteString),lineup.slots.contains(.link(item)) else{return}
+        close?()
+        let window=customChats[url] ?? Portal(agent:.link(item),url:url,store:self,chat:true)
+        customChats[url]=window
+        window.open()
+    }
     func feedback(_ message:String) {
         banner=message
         DispatchQueue.main.asyncAfter(deadline:.now()+5){[weak self] in if self?.banner==message {self?.banner=""}}
@@ -204,7 +268,7 @@ final class Store:ObservableObject {
         do {
             try Link.change(s,enable:enable)
             if Link.enabled(s){linked.insert(s)} else {linked.remove(s)}
-            feedback(enable ? "已连接，重启对应客户端后生效" : "已断开连接")
+            feedback(enable ? (s == .codex ? "请在 Codex 设置中审核钩子":"已连接，重启对应客户端后生效") : "已断开连接")
         } catch {feedback(error.localizedDescription)}
     }
     func portal(_ s:Service,chat:Bool=false)->Portal {

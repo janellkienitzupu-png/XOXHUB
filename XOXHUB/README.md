@@ -14,6 +14,7 @@
 
 ```sh
 dir="$(mktemp -d /private/tmp/tide-test-XXXXXX)"
+TIDE_TEMP_ROOT="$dir" ./build/Checks --alerts-qa
 TIDE_TEMP_ROOT="$dir" ./build/Checks --signal-test "$PWD/build/XOXHUB.app/Contents/MacOS/XOXHUB"
 ```
 
@@ -55,3 +56,17 @@ TIDE_TEMP_ROOT="$dir" ./build/Checks --toolbar-qa
 ```
 
 `NoticeDiscovery.swift` 从多个公开索引中查找链接。只有已通过平台和原帖验证的内容才能用于公告。近期公告类型由 `RecentNotice.swift` 识别，发布时间独立于个人限额、未来倒计时与日历事件。
+
+`ChatWatch.swift` 识别网页按钮并区分等待、恢复和生成结束。`NativeWatch.swift` 只读检查 Antigravity 的等待状态，并提供可选的桌面按钮检测。`--alerts-qa` 使用隔离目录和离线 WebKit 夹具，显示测试队列和四种预设链接的刘海弹窗，导出本应用的窗口画面。运行这些检查不需要登录真实账号。
+
+## 更新后的安装版验收
+
+每次更新后先确认桌面替身打开的是刚装的版本，再对已运行的应用执行以下命令。默认安装位置为用户的 Applications 文件夹。需先构建相同版本的测试程序。请保留提醒开关开启，等待其他通知收起。
+
+```sh
+../packaging/verify-update.sh "$HOME/Applications/XOXHUB.app" "$PWD/build"
+```
+
+脚本检查本机签名和版本，用临时目录验证多平台回调，再验证面板、动画和背光。最后发送一个带空错误字段的 [Antigravity Stop](https://antigravity.google/docs/hooks/) 成功样例，并仅按安装版进程与窗口尺寸确认弹出一次、自动关闭和程序继续运行。会短暂显示测试窗口，不发送在线任务。
+
+`GravityCompletions.swift` 只读核对 Antigravity 会话摘要与对应记录的最后一步。可运行 `./build/Checks --gravity-replay 会话UUID 最后一步编号` 检查指定会话最近一天内的完成记录及去重，默认不发弹窗。数据库正写入且记录未齐时会在下轮重试。

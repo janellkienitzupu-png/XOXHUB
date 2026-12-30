@@ -1,6 +1,6 @@
-# XOXHUB 1.9.7
+# XOXHUB 1.9.10
 
-把鼠标从屏幕中间往上移，碰到摄像头正上方的屏幕边缘。刘海下方的 216 × 54 点小面板默认显示 Codex、反重力、Claude 和 Grok。每列依次是平台图标、名称和剩余百分比。离开面板约 0.26 秒后自动收起。横向扫过菜单栏不会触发。没有刘海时使用主屏幕顶部中央。
+把鼠标从屏幕中间往上移，碰到摄像头正上方的屏幕边缘。刘海下方的 216 × 54 点小面板默认显示 Codex、Antigravity、Claude 和 Grok。每列依次是平台图标、名称和剩余百分比。离开面板约 0.26 秒后自动收起。横向扫过菜单栏不会触发。没有刘海时使用主屏幕顶部中央。
 
 打开下载的 DMG，将 XOXHUB 拖入「应用程序」，然后从访达双击打开。每次手动打开都会显示额度总览，包括应用已在后台运行时。鼠标移入后再离开即可收起，若一直没有移入，约 10 秒后自动隐藏。登录启动时默认隐藏。应用没有 Dock 图标、菜单栏图标或常驻窗口。点任一平台，然后点右上角齿轮，可以选择「登录时启动」，向下滚动还能退出应用。无需打开摄像头。
 
@@ -40,13 +40,13 @@
 
 ### 网页链接和手动记录
 
-[Gemini](https://gemini.google.com/app)、[DeepSeek](https://chat.deepseek.com/)、[Kimi](https://www.kimi.com/) 和 [ChatGPT](https://chatgpt.com/) 可直接选用。它们和自定义链接都在默认浏览器打开。单凭一个网址无法读取账号用量或识别任务完成，本应用不会自动抓取这些网站。
+[Gemini](https://gemini.google.com/app)、[DeepSeek](https://chat.deepseek.com/)、[Kimi](https://www.kimi.com/) 和 [ChatGPT](https://chatgpt.com/) 可直接选用。点击首页的预设或自定义图标，在本应用对话窗口中打开已保存的网址。首次使用可能需要登录。窗口顶部的「浏览器打开」可改用外部浏览器。链接额度需要手动填写。
 
 如需跟踪网页额度，长按链接图标，选「编辑」。按官方页面填写剩余百分比和可选的下次重置时间。手动数字旁会有铅笔，悬停能查看记录和倒计时，设置时间后也会出现在日历里。到点后显示「待更新」，需自行核对后编辑。
 
 ## 首页和详情
 
-- 默认从左到右是 Codex、反重力（Antigravity）、Claude、Grok。每列显示该账号最近重置的一组额度。橙色数字表示剩余不超过 15%，小钟标记表示上次记录。同步中、未连接或已到期的数据会单独标注。
+- 默认从左到右是 Codex、Antigravity、Claude、Grok。每列显示该账号最近重置的一组额度。橙色数字表示剩余不超过 15%，小钟标记表示上次记录。同步中、未连接或已到期的数据会单独标注。
 - **鼠标停在首页图标上**，图标会在浮起时像果冻一样轻轻回弹一次。继续在同一图标内移动，只会让图标轻微倾斜，名称和额度始终保持正面。移开后恢复原样。开启系统的「减少动态效果」后保留静态高光和投影。内置平台下方分两行显示官方额外重置和个人周重置。左右移动即可切换，点图标可查看该平台详情。
 - 点详情左上角返回键，查看首页各项额度和重置时间。右上角日历、铃铛、齿轮分别打开重置日期、完成记录和设置。移开鼠标后自动隐藏，再次触顶回到首页。
 
@@ -58,18 +58,18 @@
 - **最近公告** 原帖明确宣布了当次重置，但未给出下一次时间时，面板显示「下次未公布」。点「Gemini 重置」等文字可查看原帖。标有「发布」的时间只表示原帖发出时间。限时双倍、手动重置机会按活动单独标注，具体资格和起止时间见原帖。Grok Bot 的活动仅适用于相应产品。应用会检查最近的公开消息，自动重置公告最多回看 90 天，活动公告最多回看 15 天。
 - **重置日历** 根据 Mac 本地时区排序。金色圆点和「预计」标识额外预告的截止日期。个人重置保留平台颜色。点日期筛选，再点一次取消筛选。左右箭头可翻看其他周。点列表中的平台查看详情。
 - **后台同步** 应用运行且 Mac 唤醒、联网时，即使刘海收起也会约每分钟查询一次已连接账号、预告索引及已发现的官方原帖。约每 5 分钟复查四个官网说明页。有预告时会定期重新寻找更新的原帖。触发任务完成、预告变化或重置到点时会加查相应账号。唤醒后自动刷新。详情右上角的圆箭头可手动刷新，短时间重复请求会合并。倒计时每秒更新，网络查询可能因系统节能、网络、登录状态或官网发布延迟而推迟。
-- **公开来源** 直接查询 [OpenAI](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex)、[反重力](https://antigravity.google/docs/plans/)、[Claude](https://support.claude.com/en/articles/17007452-what-is-a-limit-reset) 和 [Grok](https://docs.grok.com/x-subscription/usage-limits) 的说明页，识别明确写出时间和时区的自动重置。还会通过 [Radar Ultra](https://radarultra.com/zh-hans)、[ResetToken](https://resettoken.com/) 和 [Antigravity Resets](https://antigravity-resets.com/) 查找官方原帖链接，再向 [X 官方嵌入接口](https://docs.x.com/x-for-websites/oembed-api) 读取平台或负责人的原帖，校验发布者、帖子编号和内容。不会把第三方的倒计时或推算日期作为数据。索引可能滞后，当前仅能识别部分英文公告格式，可能漏掉图片、其他渠道或表述不明确的消息。
+- **公开来源** 直接查询 [OpenAI](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex)、[Antigravity](https://antigravity.google/docs/plans/)、[Claude](https://support.claude.com/en/articles/17007452-what-is-a-limit-reset) 和 [Grok](https://docs.grok.com/x-subscription/usage-limits) 的说明页，识别明确写出时间和时区的自动重置。还会通过 [Radar Ultra](https://radarultra.com/zh-hans)、[ResetToken](https://resettoken.com/) 和 [Antigravity Resets](https://antigravity-resets.com/) 查找官方原帖链接，再向 [X 官方嵌入接口](https://docs.x.com/x-for-websites/oembed-api) 读取平台或负责人的原帖，校验发布者、帖子编号和内容。不会把第三方的倒计时或推算日期作为数据。索引可能滞后，当前仅能识别部分英文公告格式，可能漏掉图片、其他渠道或表述不明确的消息。
 - **用量到账** 公告和个人用量独立保存。赠送积分、需手动使用的重置机会和优惠到期日不会直接计入自动重置。预告到期后，应用等待官方账号数据更新，不会自行将剩余量改为 100%。
 - Antigravity 中的 Claude / GPT 模型组由 Google 单独计量。Claude 自己的订阅用量在独立的 Claude 行查看。
 
 ## 连接账号
 
-| 服务 | 用量来源 | 任务完成提醒 |
+| 服务 | 用量来源 | 任务提醒 |
 |---|---|---|
 | Codex | 通过本机 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 的 `account/rateLimits/read` 查询 | 监听本机活跃会话的新完成标记，排除已识别的子任务。没有本机记录的云端任务无法捕获。 |
 | Antigravity | [Google 官方 CLI](https://antigravity.google/docs/plans/) 的 `agy usage --json` | [Stop 回调](https://antigravity.google/docs/hooks/) 等待后台工作结束，排除已识别的取消、报错和子任务。已有会话未加载回调时，保存工作后重启客户端。 |
-| Grok | [官方用量页](https://grok.com/dashboard/usage) 显示账号可用的额度和日期。[官方说明](https://docs.grok.com/x-subscription/usage-limits) | 在本应用打开「网页版任务」，或为 [Grok Build 终端](https://docs.grok.com/build/features/hooks) 开启 Stop 回调。 |
-| Claude | [官方用量页](https://claude.ai/settings/usage) 或 [Claude Code 状态栏](https://code.claude.com/docs/en/statusline) 的 rate_limits | 在本应用打开「网页版任务」，或为 [Claude Code](https://code.claude.com/docs/en/hooks) 开启 Stop 回调。 |
+| Grok | [官方用量页](https://grok.com/dashboard/usage) 显示账号可用的额度和日期。[官方说明](https://docs.grok.com/x-subscription/usage-limits) | 点地球图标打开对话，或为 [Grok Build 终端](https://docs.grok.com/build/features/hooks) 开启 Stop 回调。 |
+| Claude | [官方用量页](https://claude.ai/settings/usage) 或 [Claude Code 状态栏](https://code.claude.com/docs/en/statusline) 的 rate_limits | 点地球图标打开对话，或为 [Claude Code](https://code.claude.com/docs/en/hooks) 开启 Stop 回调。 |
 
 ### Grok 和 Claude
 
@@ -80,20 +80,35 @@
 
 ## 任务通知
 
-Codex 完成本机主会话的一轮工作后，刘海下方会自动弹出通知，不必先悬停。在本地记录可用时，弹窗会显示会话标题、项目名和本轮摘要。左侧栏的新回复记录可作为备用信号。只看到新的未读发布、还没有完成记录时，状态为「新回复」。同一轮只提醒一次，不会代你标记为已读。已完成仅代表本轮结束，具体结果请查看会话。
+打开「设置 → 完成与审批提醒」。收到事件后，刘海下方直接出现弹窗，不用移动鼠标。橙色手掌表示「待确认」，绿色勾表示本轮已结束。在铃铛菜单中可以分别测试。提醒仅供查看，任何授权都需要你回到原工具处理。
 
-
-- 点任一内置图标，再点「铃铛 → 测试弹窗」。提醒出现在刘海下方，面板展开时会避开面板。实际 Codex 提醒停留约 8 秒，测试和其他提醒约 5 秒，多条排队。点真实通知可打开对应应用或对应网页。通知列表保留本次运行最近 30 条，关闭弹窗仍然可以查记录。
+- 确认提醒优先排在其他待显示的完成提醒前，停留约 10 秒。Codex 完成提醒约 8 秒，其他提醒和测试约 5 秒。点弹窗或铃铛列表里的记录，可回到对话窗口或打开应用。如果能识别发起任务的终端，会优先激活该终端。无法保证直接定位到具体标签页。列表只保留这次运行最近 30 条事件，关闭弹窗后仍可查阅。待确认是事件发生时的状态，不代表任务现在还在等待。
+- **Codex** 通过本机主会话完成记录或未读记录提醒，未读记录单独显示「新回复」。审批使用 [PermissionRequest 回调](https://learn.chatgpt.com/docs/hooks)。开启后如需审核，请到 Codex 设置的 Hooks 中查看命令并确认信任。本应用不更改审批策略或代为信任回调。
+- **Antigravity** 使用 Stop 回调识别完成，同时约每 1.6 秒只读检查本机的会话状态。即使没有收到回调，在应用运行期间，最近 15 分钟内结束的主会话只要已经空闲，且本机最后一步是已完成、无需继续调用工具的模型回复，也会提醒。同一会话的同一步只报一次。启动前已经结束的任务不会批量补弹。等待确认会另外检查最近一天的会话等待标记。客户端版本没有对应字段或状态时，可启用桌面识别作为补充。普通工具调用不会触发审批提醒。
+- **Claude Code 与 Grok Build** 分别使用 [Claude Code 回调](https://code.claude.com/docs/en/hooks) 和 [Grok Build 终端回调](https://docs.grok.com/build/features/hooks)。完成使用 Stop，确认使用 Claude 的 PermissionRequest、交互通知或 Grok 能提供的明确权限通知。开启后请重启对应客户端。Grok 并非每种客户端都会发送这种通知。
+- **DeepSeek、Kimi、Gemini、ChatGPT 与自定义链接** 在首页长按添加，再点图标打开对话。Claude 和 Grok 可点小地球图标。保留窗口，可以最小化。窗口仅在已保存的站点识别生成、允许和拒绝等控件。识别到等待确认时暂停完成判断，恢复后再检测生成结束。外部浏览器、部分登录流程、过快的响应、无标记按钮和网站改版都可能导致遗漏。仅连接余额或打开外部网页无法传回任务事件。
+- **桌面识别** 默认关闭。开启时需自行授予 macOS 辅助功能权限。仅检查关联应用的窗口按钮，未读取系统通知中心或输入框。支持已添加或已连接的内置客户端，也能按已添加的链接匹配 DeepSeek Harness 和 Gemini。其他应用可在运行后长按对应链接 → 编辑 → 桌面应用，选择要关联的程序。按钮识别可能漏报或误报，不能判断任务是否成功。
 - 每条新通知出现时，卡片和背光一起轻弹，左侧图标、名称、任务摘要和右侧状态依次浮起。macOS 15 及以上的文字逐字浮起，macOS 14 按文字块浮起。
 - 标题只显示智能体名称和任务状态。下方一行显示工作摘要，若有独立的项目或会话名，会放在摘要前面。测试弹窗标有「测试」。内容摘自最后一轮回复或任务标题。仅有请求时标为「任务」，网页使用会话标题。完成信号表示本轮结束，不能证明工作已成功交付。
-- 设置中的各平台开关用于配置工具的完成回调。开启时保留其他回调，关闭时仅移除本应用的条目。安装位置变更后，可关闭再开启以更新路径。Claude Code 已有自定义状态栏时会保留原设置，此时仍可从网页读取用量。
-- **网页版任务** 仅查看本应用内对应聊天窗口的停止生成按钮是否出现并消失，保留窗口运行。手动停止也会收到「生成结束」。短回复、切换页面和网站界面改版可能造成遗漏。普通浏览器、Grok Bot、Claude Duet 和远程任务不在这个检测范围。Grok Bot 的独立通知可在 [每个 Bot 的通知设置](https://docs.grok.com/grok-bot/settings-and-notifications) 启用。
+- 设置中的平台开关管理相应的本机回调。开启时保留其他回调，关闭时仅移除本应用的条目。安装位置变更后，可关闭再开启以更新路径。Claude Code 已有自定义状态栏时会保留原设置，此时仍可从网页读取用量。
 - 弹窗由本应用本地绘制，应用退出后不会弹出，未开启开机启动时，重启 Mac 后需再次打开。
+
+### 其他智能体的本机回调
+
+已添加的自定义链接若有命令行回调，可以让工具通过标准输入提供事件。名称必须与首页链接唯一匹配。发送方不能指定跳转地址。示例中的路径请按实际安装位置调整。
+
+```sh
+app="$HOME/Applications/XOXHUB.app/Contents/MacOS/XOXHUB"
+printf '%s' '{"agent":"DeepSeek","event":"approval","project":"看板","tool":"Edit","id":"request-1"}' | "$app" --agent-event
+printf '%s' '{"agent":"DeepSeek","event":"completed","project":"看板","task":"已更新周报","id":"task-1"}' | "$app" --agent-event
+```
+
+[Kimi Code](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html) 的 Stop、PermissionRequest 和 task.completed 通知可把原始回调输入交给 `"$app" --agent-event Kimi`。[Gemini CLI](https://geminicli.com/docs/hooks/reference/) 的 AfterAgent 与 ToolPermission 通知可用 `"$app" --agent-event Gemini`。配置中应填写可执行文件的完整路径。两种命令都只在相应预设已添加到首页时转发事件，安装程序不会修改这两个工具的配置。
 
 ## 存储与卸载
 
-首页布局与链接（`Home.json`）、公开预告及校验时间（`PublicResets.json`）、额度快照（`Quotas.json`）、临时完成信号和变更前的配置备份位于 `~/Library/Application Support/Tide/`。配置备份可能含有其他工具设置，请勿对外分享。网页登录会话由本机 WebKit 的两个独立网站数据存储管理。应用不提取密码和浏览器 Cookie。公开预告查询使用独立网络会话，不携带你的用量、账号登录信息、工作目录或任务内容。
+首页布局与链接（`Home.json`）、公开预告及校验时间（`PublicResets.json`）、额度快照（`Quotas.json`）、临时完成信号和变更前的配置备份位于 `~/Library/Application Support/Tide/`。配置备份可能含有其他工具设置，请勿对外分享。Claude、Grok 和四个预设网站分别使用独立的 WebKit 存储。可在网站内退出登录。其他链接使用临时存储。应用不提取密码和浏览器 Cookie。公开预告查询使用独立网络会话，不携带你的用量、账号登录信息、工作目录或任务内容。
 
-本应用在 Codex 会话文件更新时检查开头和末尾，同时每约 1.5 秒只读核对本机近期会话的发布和未读标记，获取当前目录及会话名。依赖本机客户端记录，格式变动、纯远程任务或程序未运行时可能收不到提醒。反重力可以从本次会话的官方记录末尾读取最终回复。Grok Build 使用 UserPromptSubmit 和 Stop 关联任务描述。完成回调通过本机临时文件传递来源、时间、项目和摘要，读入后删除。通知列表只保留在内存中，不另存完整对话。摘要会过滤常见密钥、邮箱等，仍可能显示项目和工作内容。共享屏幕时可先关闭「任务完成弹窗」。
+本应用在 Codex 会话文件更新时检查开头和末尾，同时每约 1.5 秒只读核对本机近期会话的发布和未读标记，获取当前目录及会话名。依赖本机客户端记录，格式变动、纯远程任务或程序未运行时可能收不到提醒。Antigravity可以从本次会话的官方记录末尾读取最终回复。Grok Build 使用 UserPromptSubmit 和 Stop 关联任务描述。完成回调通过本机临时文件传递来源、时间、项目和摘要，读入后删除。通知列表只保留在内存中，不另存完整对话。摘要会过滤常见密钥、邮箱等，仍可能显示项目和工作内容。共享屏幕时可先关闭「完成与审批提醒」。
 
 卸载前先在设置里关闭各个回调和登录启动，按需断开网页连接，再退出并移除应用。备份可自行保留。应用采用本地临时签名，面向 Apple 芯片 Mac，适用 macOS 14 及以上，没有经过 Apple 公证。

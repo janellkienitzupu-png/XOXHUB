@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/images/icon.png" width="90" alt="">
   <h1>XOXHUB</h1>
-  <p>在 Mac 刘海下查看 AI 剩余额度、重置时间和任务完成提醒。</p>
+  <p>在 Mac 刘海下查看 AI 剩余额度、重置时间，以及任务完成与审批提醒。</p>
   <p><strong>macOS 14+ · Apple Silicon · SwiftUI · MIT</strong></p>
   <p><a href="https://github.com/janellkienitzupu-png/XOXHUB/releases/latest"><strong>下载 Mac 安装包</strong></a>　·　<a href="XOXHUB/XOXHUB使用指南.md">使用指南</a>　·　<a href="XOXHUB/README.md">开发与测试</a></p>
   <img src="docs/images/notch.png" width="440" alt="刘海面板中的四个智能体和剩余用量，使用演示数据">
@@ -19,12 +19,15 @@
 
 ## 连接你的工具
 
-| 服务 | 用量和重置时间 | 任务完成提醒 |
+| 服务 | 用量和重置时间 | 完成与待确认提醒 |
 | --- | --- | --- |
-| Codex | 已登录的本机 Codex App Server | 本地会话的完成和新回复记录 |
-| Antigravity | 已登录的 `agy usage --json` | 设置中启用 Stop 回调 |
-| Claude | 官方用量页或 Claude Code 状态栏 | Claude Code 回调或应用内网页 |
-| Grok | 官方用量页 | Grok Build 回调或应用内网页 |
+| Codex | 已登录的本机 Codex App Server | 本地完成、新回复与 PermissionRequest 回调 |
+| Antigravity | 已登录的 `agy usage --json` | Stop 回调、本机完成记录和等待状态 |
+| Claude | 官方用量页或 Claude Code 状态栏 | Claude Code 回调、对话窗口或桌面识别 |
+| Grok | 官方用量页 | Grok Build 回调、对话窗口或桌面识别 |
+| DeepSeek、Kimi、Gemini、ChatGPT 和自定义链接 | 手动记录 | 点击已添加图标，在对话窗口识别生成结束和确认按钮。可选关联桌面应用或接入本机事件。 |
+
+点铃铛可测试完成和确认两种弹窗。点提醒可返回对应应用或对话，审批仍由你决定。桌面识别默认关闭，开启后需允许 macOS 辅助功能。网站或应用未提供可识别状态时可能漏报。详见[接入说明](XOXHUB/XOXHUB使用指南.md#任务通知)。
 
 个人周期和官方额外重置分开显示。若原帖只提供大致日期，面板会标记「预计」。公告发布时间、双倍用量活动和重置卡到期日不会直接变成下次自动重置的时间。部分账号没有可读的余额或重置时刻，面板会显示当前状态。
 
@@ -38,7 +41,7 @@
 ## 数据与隐私
 
 - 账号额度、首页布局、回调备份保存在本机。应用可读取本机 Codex 会话中的项目名、标题和任务摘要，通知可能显示这些内容。共享屏幕前可关闭弹窗。
-- Claude、Grok 使用独立的 WebKit 登录会话。可选的任务回调会更新对应客户端配置，修改前会备份。卸载前请先在设置里关闭回调和登录启动。
+- Claude、Grok 和四个预设链接分别使用独立的 WebKit 登录会话。可选的任务回调会更新对应客户端配置，修改前会备份。卸载前请先在设置里关闭回调和登录启动。
 - 应用运行时会访问四家公开的官方说明页，通过 Radar Ultra、ResetToken 和 Antigravity Resets 查找原帖链接，再向 X 核验发布者与内容。公开查询不发送个人额度和任务内容。覆盖受网络、账号权限和公告格式影响，可能漏报或延迟。
 - 详见 [数据来源、刷新频率及卸载方法](XOXHUB/XOXHUB使用指南.md)。
 

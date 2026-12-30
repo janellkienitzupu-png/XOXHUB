@@ -6,6 +6,26 @@ struct Shortcut:Codable,Equatable {
     var url:URL
     var remaining:Double?
     var reset:Date?
+    var nativeID:String?
+    var appID:String? {
+        if let nativeID {return nativeID.isEmpty ? nil:nativeID}
+        switch url.host {
+        case "chat.deepseek.com":return "com.deepseek.dsh"
+        case "gemini.google.com":return "com.google.GeminiMacOS"
+        default:return nil
+        }
+    }
+    var chatHosts:Set<String> {
+        if ["www.kimi.com","kimi.com","kimi.moonshot.cn"].contains(url.host) {return ["www.kimi.com","kimi.com","kimi.moonshot.cn"]}
+        return [url.host ?? ""]
+    }
+    var loginHosts:Set<String> {
+        var hosts=chatHosts.union(["accounts.google.com","appleid.apple.com","login.microsoftonline.com"])
+        if url.host=="chatgpt.com" {hosts.formUnion(["auth.openai.com","auth0.openai.com"])}
+        if url.host=="chat.deepseek.com" {hosts.insert("auth.deepseek.com")}
+        if chatHosts.contains("www.kimi.com") {hosts.formUnion(["auth.kimi.com","open.weixin.qq.com"])}
+        return hosts
+    }
     var amount:Bucket {Bucket(name:"手动记录",left:remaining,reset:reset)}
 
     // Only open ordinary web links on an explicit click. Never load icons or query custom sites in the background.
@@ -43,7 +63,6 @@ enum Agent:Codable,Equatable {
     var service:Service? {if case .builtin(let s)=self{return s};return nil}
     var shortcut:Shortcut? {if case .link(let s)=self{return s};return nil}
     var title:String {service?.title ?? shortcut?.name ?? "添加"}
-    var compactTitle:String {service == .agy ? "反重力":title}
     var tint:Color {service?.tint ?? shortcut?.color ?? .gray}
     var key:String {service?.id ?? shortcut?.url.absoluteString ?? ""}
 }
@@ -122,6 +141,9 @@ extension Store {
             do {try save(JSONEncoder().encode(next),to:lineupFile)}
             catch {feedback("首页保存失败，请检查磁盘空间");return false}
         }
+        for (url,portal) in customChats where !next.slots.contains(portal.agent) {
+            customChats.removeValue(forKey:url)?.destroy()
+        }
         lineup=next
         edit(nil)
         if let s=agent.service {refresh(s)}
@@ -138,7 +160,7 @@ extension Store {
         } else {
             switch a {
             case .builtin(let s):showService(s)
-            case .link(let link):launch(link)
+            case .link(let link):openChat(link)
             case .empty:edit(index)
             }
         }
@@ -150,7 +172,7 @@ extension Store {
     }
     func selectAgent(_ agent:Agent) {
         if let s=agent.service {detail=s}
-        else if let shortcut=agent.shortcut {launch(shortcut)}
+        else if let shortcut=agent.shortcut {openChat(shortcut)}
     }
     func customize(_ index:Int,existing:Bool) {
         let old=existing ? lineup.slots[index].shortcut:nil

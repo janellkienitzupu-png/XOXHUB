@@ -117,23 +117,23 @@ import SwiftUI
         pump(0.35)
         try inspect(d.panelLight,.pearl,"start")
         guard let panel=d.panel else{throw Issue("No panel")}
-        try checkSwitch(panel,x:-33,y:137,on:true)
+        try checkSwitch(panel,x:-22,y:137,on:true)
         try checkSwitch(panel,x:109,y:137,on:false)
         try checkSwitch(panel,x:-56,y:113,on:true)
         // Flip only the in-memory login indicator. Never register a login item
         // or write a provider's hook settings from the test executable.
         d.store.autoStart=true
-        try click(panel,x:-33,y:137)
+        try click(panel,x:-22,y:137)
         pump(0.24)
         guard !d.store.alerts else{throw Issue("alert switch did not turn off")}
-        try checkSwitch(panel,x:-33,y:137,on:false)
+        try checkSwitch(panel,x:-22,y:137,on:false)
         try checkSwitch(panel,x:109,y:137,on:true)
         try inspect(d.panelLight,.pearl,"reversed")
         d.store.autoStart=false
-        try click(panel,x:-33,y:137)
+        try click(panel,x:-22,y:137)
         pump(0.24)
         guard d.store.alerts else{throw Issue("alert switch did not turn on")}
-        try checkSwitch(panel,x:-33,y:137,on:true)
+        try checkSwitch(panel,x:-22,y:137,on:true)
         d.enqueue(Event.example,true)
         for s in [LightingStyle.amber,.ice,.neon,.pearl,.amber] {
             let index=LightingStyle.allCases.firstIndex(of:s)!

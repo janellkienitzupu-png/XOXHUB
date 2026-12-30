@@ -132,8 +132,10 @@ struct AgentTile:View {
                         .offset(x:count<=2 ? 3:(count>5 ? 7:10),y:count<=2 ? -2:0)
                 }
             }
-        let label=Text(agent.compactTitle)
+        let label=Text(agent.title)
             .font(.system(size:[0,15,11.5,10.5,9.5,9,8.5,8,8][count],weight:.medium))
+            .fontWidth(agent.service == .agy && (count==2 || count>=4) ? .condensed:.standard)
+            .minimumScaleFactor(agent.service == .agy ? 0.60:0.8)
             .foregroundStyle(Color(white:hover ? 0.97:count==1 ? 0.9:0.74))
             .modifier(textDepth)
         let size:CGFloat = amount ? [0,22,16,14,13,12,11,10.5,10][count]:[0,14,12,11,10.5,10,9.5,9,8.5][count]
@@ -183,7 +185,7 @@ struct AgentTile:View {
             } else {
                 VStack(spacing:count==3 ? 0:1) {
                     mark
-                    label.minimumScaleFactor(0.68).frame(width:width-2,height:count==3 ? 12:11)
+                    label.minimumScaleFactor(agent.service == .agy ? 0.60:0.68).frame(width:width-2,height:count==3 ? 12:11)
                     reading.frame(height:count==3 ? 16:15)
                 }
             }
@@ -206,7 +208,7 @@ struct AgentPicker:View {
         let options=store.lineup.choices
         VStack(spacing:0){
             HStack(spacing:6){
-                Text(current == .empty ? "添加智能体":"替换 "+current.compactTitle).fontWeight(.semibold).lineLimit(1)
+                Text(current == .empty ? "添加智能体":"替换 "+current.title).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.78)
                 Spacer(minLength:1)
                 if current != .empty {
                     if let blank=store.lineup.vacancy {
@@ -225,7 +227,7 @@ struct AgentPicker:View {
                         Button{store.put(option,at:index)}label:{
                             VStack(spacing:3){
                                 AgentMark(agent:option,side:16)
-                                Text(option.compactTitle).font(.system(size:9.5,weight:.medium)).lineLimit(1).minimumScaleFactor(0.78)
+                                Text(option.title).font(.system(size:9.5,weight:.medium)).fontWidth(option.service == .agy ? .condensed:.standard).lineLimit(1).minimumScaleFactor(0.78)
                             }.frame(width:50,height:38)
                         }.buttonStyle(Rollover()).help(option.service == nil ? "添加网页链接，可手填额度":"显示内置智能体")
                     }

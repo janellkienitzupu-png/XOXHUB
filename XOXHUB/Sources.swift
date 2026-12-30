@@ -47,7 +47,7 @@ enum ProviderCLI {
             b.append(10);try input.fileHandleForWriting.write(contentsOf:b)
         }
         if provider == .codex {
-            try send(["method":"initialize","id":1,"params":["clientInfo":["name":"tidebar","title":"XOXHUB","version":"1.9.7"]]])
+            try send(["method":"initialize","id":1,"params":["clientInfo":["name":"tidebar","title":"XOXHUB","version":"1.9.10"]]])
         } else {try? input.fileHandleForWriting.close()}
         var buf=Data()
         while buf.count<2_000_000 {
@@ -87,7 +87,7 @@ enum Link {
     }
     static let status=support.appendingPathComponent("ClaudeStatus.json")
     static func location(_ s:Service,root:URL=home)->URL {
-        root.appendingPathComponent(s == .agy ? ".gemini/config/hooks.json" : s == .grok ? ".grok/hooks/tide-local-completion.json" : ".claude/settings.json")
+        root.appendingPathComponent(s == .codex ? ".codex/hooks.json" : s == .agy ? ".gemini/config/hooks.json" : s == .grok ? ".grok/hooks/tide-local-completion.json" : ".claude/settings.json")
     }
     static func command(_ s:Service, status:Bool=false)->String {
         let exe=(Bundle.main.executableURL?.path ?? CommandLine.arguments[0]).replacingOccurrences(of:"'",with:"'\\''")
@@ -106,13 +106,26 @@ enum Link {
         return d
     }
     static func enabled(_ s:Service,root:URL=home)->Bool {
-        if s == .codex {return true}
         guard let d=try? config(s,root:root) else {return false}
-        if s == .agy {return ((d[key] as? Dict)?["Stop"] as? [Dict])?.contains{isOurs($0,s)} ?? false}
-        return ((d["hooks"] as? Dict)?["Stop"] as? [Dict])?.contains{g in (g["hooks"] as? [Dict])?.contains{isOurs($0,s)} == true} ?? false
+        if s == .agy {return (d[key] as? Dict)?["enabled"] as? Bool != false && ((d[key] as? Dict)?["Stop"] as? [Dict])?.contains{isOurs($0,s)} ?? false}
+        return hasCallback(s,s == .codex ? "PermissionRequest":"Stop",in:d)
+    }
+    static func hasCallback(_ s:Service,_ event:String,in d:Dict)->Bool {
+        ((d["hooks"] as? Dict)?[event] as? [Dict])?.contains{g in (g["hooks"] as? [Dict])?.contains{isOurs($0,s)} == true} ?? false
+    }
+    static func callbacks(_ s:Service)->[String] {
+        switch s {
+        case .codex:return ["PermissionRequest"] // completion already comes from the local session
+        case .claude:return ["Stop","PermissionRequest","Notification"]
+        case .grok:return ["Stop","UserPromptSubmit","Notification"]
+        case .agy:return ["Stop"]
+        }
+    }
+    static func needsUpdate(_ s:Service,root:URL=home)->Bool {
+        guard s == .grok || s == .claude,enabled(s,root:root),let d=try? config(s,root:root) else{return false}
+        return callbacks(s).contains{!hasCallback(s,$0,in:d)}
     }
     static func change(_ s:Service,enable:Bool,root:URL=home)throws {
-        guard s != .codex else {return}
         let file=location(s,root:root)
         let original=try? Data(contentsOf:file)
         var d=try config(s,root:root)
@@ -123,25 +136,22 @@ enum Link {
         } else {
             guard d["hooks"] == nil || d["hooks"] is Dict else {throw Issue("保留原有 hooks 配置，请检查格式。")}
             var hooks=d["hooks"] as? Dict ?? [:]
-            guard hooks["Stop"] == nil || hooks["Stop"] is [Dict] else {throw Issue("保留原有 Stop 配置，请检查格式。")}
-            var stops=(hooks["Stop"] as? [Dict] ?? []).compactMap {group -> Dict? in
-                guard let list=group["hooks"] as? [Dict] else {return group}
-                let keep=list.filter{!isOurs($0,s)}
-                if keep.count==list.count {return group}
-                if keep.isEmpty {return nil}
-                var g=group;g["hooks"]=keep;return g
-            }
-            if enable {stops.append(["hooks":[handler]])}
-            if stops.isEmpty {hooks.removeValue(forKey:"Stop")} else {hooks["Stop"]=stops}
-            if s == .grok {
-                let k="UserPromptSubmit"
-                guard hooks[k] == nil || hooks[k] is [Dict] else {throw Issue("保留原有提示回调，请检查格式。")}
-                var groups=(hooks[k] as? [Dict] ?? []).filter {group in
-                    guard let list=group["hooks"] as? [Dict],list.count==1 else{return true}
-                    return !isOurs(list[0],s)
+            for event in callbacks(s) {
+                guard hooks[event] == nil || hooks[event] is [Dict] else {throw Issue("回调格式特殊，原配置未改动。")}
+                var groups=(hooks[event] as? [Dict] ?? []).compactMap {group -> Dict? in
+                    guard let list=group["hooks"] as? [Dict] else {return group}
+                    let keep=list.filter{!isOurs($0,s)}
+                    if keep.count==list.count {return group}
+                    if keep.isEmpty {return nil}
+                    var g=group;g["hooks"]=keep;return g
                 }
-                if enable {groups.append(["hooks":[handler]])}
-                if groups.isEmpty {hooks.removeValue(forKey:k)} else {hooks[k]=groups}
+                if enable {
+                    var group:Dict=["hooks":[handler]]
+                    // PermissionRequest already covers Claude permission prompts.
+                    if s == .claude && event=="Notification" {group["matcher"]="^elicitation_dialog$"}
+                    groups.append(group)
+                }
+                if groups.isEmpty {hooks.removeValue(forKey:event)} else {hooks[event]=groups}
             }
             if hooks.isEmpty {d.removeValue(forKey:"hooks")} else {d["hooks"]=hooks}
             if s == .claude {
@@ -150,6 +160,7 @@ enum Link {
             }
         }
         let encoded=try JSONSerialization.data(withJSONObject:d,options:[.prettyPrinted,.sortedKeys,.withoutEscapingSlashes])
+        if original == encoded {return}
         if let original {
             let backup=(root == home ? support:root).appendingPathComponent("Backups/\(s.rawValue)-\(UUID().uuidString).json")
             try save(original,to:backup)
@@ -157,16 +168,72 @@ enum Link {
         guard original == (try? Data(contentsOf:file)) else {throw Issue("配置刚有变化，请重试。")}
         try save(encoded,to:file)
     }
+    static func hookName(_ obj:Dict)->String {
+        TaskInfo.first(obj,["hook_event_name","hookEventName","eventName"])?.lowercased() ?? ""
+    }
+    static func waiting(_ d:Dict)->Bool {
+        let event=hookName(d)
+        if ["permissionrequest","approvalrequest","userinputrequest"].contains(event) {return true}
+        guard event=="notification" else{return false}
+        let type=TaskInfo.first(d,["notification_type","notificationType","kind","type"])?.lowercased()
+            .filter{$0.isLetter} ?? ""
+        if ["toolpermission","permissionprompt","permissionrequest","approvalrequired","approvalrequest","elicitationdialog","waitingforapproval","userinputrequired"].contains(type) {return true}
+        guard type.isEmpty || type=="notification" else{return false}
+        let message=TaskInfo.first(d,["message","title"]) ?? ""
+        return message.range(of:#"(?i)^(?:grok |agent )?(?:needs your permission|requires (?:your )?approval|is waiting for (?:your )?approval|approval required|permission required|需要你确认|等待审批|需要授权)(?:[ .:：]|$)"#,options:.regularExpression) != nil
+    }
     static func shouldNotify(_ s:Service,_ obj:Dict)->Bool {
         if s == .agy {
-            if (obj["fullyIdle"] as? Bool)==false || obj["error"] != nil && !(obj["error"] is NSNull) {return false}
+            if (obj["fullyIdle"] as? Bool)==false {return false}
+            // Antigravity emits an empty error string on successful Stop events.
+            if let error=obj["error"],!(error is NSNull) {
+                guard let text=error as? String,text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return false}
+            }
             if let root=obj["rootConversationId"] as? String, !root.isEmpty,root != obj["conversationId"] as? String {return false}
             if let reason=obj["terminationReason"] as? String, !["NO_TOOL_CALL","TERMINAL_STEP_TYPE","TERMINAL_CUSTOM_HOOK","INJECTED_RESPONSE"].contains(reason) {return false}
         }
-        if let name=(obj["hook_event_name"] ?? obj["hookEventName"]) as? String, name.lowercased() != "stop" {return false}
+        guard ["","stop"].contains(hookName(obj)),!obj.isEmpty else{return false}
         if let status=obj["status"] as? String,["cancelled","canceled","aborted","error","failed"].contains(status.lowercased()){return false}
         if let id=obj["agent_id"] as? String,!id.isEmpty {return false}
         return true
+    }
+    // A local bridge for other agents. The sender cannot provide a destination,
+    // a command or an arbitrary display name. Resolve the saved tile again at delivery.
+    static func custom(_ input:Dict,lineup:Lineup)->Event? {
+        guard let name=TaskInfo.first(input,["agent"]),
+              let type=TaskInfo.first(input,["event"]),["approval","completed"].contains(type) else{return nil}
+        let matches=lineup.slots.compactMap(\.shortcut).filter{$0.name==name}
+        guard matches.count==1,let item=matches.first else{return nil}
+        let waiting=type=="approval"
+        return Event(service:nil,date:Date(),source:item.name,project:TaskInfo.clean(input["project"] as? String,maxLength:36),
+                     work:waiting ? TaskInfo.approvalText(input["tool"] as? String):TaskInfo.clean(input["task"] as? String),
+                     approval:waiting,requestID:TaskInfo.first(input,["id"]).map{String($0.prefix(100))})
+    }
+    static func presetHook(_ name:String,_ d:Dict,lineup:Lineup)->Event? {
+        guard let site=Shortcut.presets.first(where:{$0.name==name}),
+              let item=lineup.slots.compactMap(\.shortcut).first(where:{$0.url==site.url}) else{return nil}
+        let hook=hookName(d)
+        let confirmation=waiting(d)
+        let finished=(name=="Kimi" && (hook=="stop" || (hook=="notification" && d["notification_type"] as? String=="task.completed")))
+            || (name=="Gemini" && hook=="afteragent")
+        guard confirmation || finished else{return nil}
+        if !confirmation {
+            if let id=d["agent_id"] as? String,id != "main" {return nil}
+            if let status=TaskInfo.first(d,["finish_reason","status"]),["error","failed","cancelled","canceled","aborted"].contains(status.lowercased()) {return nil}
+        }
+        return Event(service:nil,date:Date(),source:item.name,project:TaskInfo.folder(d["cwd"] as? String),
+                     work:confirmation ? TaskInfo.approvalText(d["tool_name"] as? String):TaskInfo.clean(TaskInfo.first(d,["response_text","prompt_response","description"])),
+                     session:d["session_id"] as? String,approval:confirmation,
+                     requestID:confirmation ? TaskInfo.first(d,["tool_use_id","request_id"]):TaskInfo.first(d,["task_id","turn_id"]))
+    }
+    static func receiveCustom(_ name:String?=nil)->Bool {
+        let data=FileHandle.standardInput.readDataToEndOfFile()
+        guard listening,data.count<=4_000_000,let input=json(data) else{return false}
+        let lineup=Lineup.load(support.appendingPathComponent("Home.json"))
+        guard var evt=name == nil ? custom(input,lineup:lineup):presetHook(name ?? "",input,lineup:lineup) else{return false}
+        evt.terminalPID=terminal()
+        do {try save(JSONEncoder().encode(evt),to:events.appendingPathComponent(evt.id.uuidString+".json"));return true}
+        catch {return false}
     }
     static func receive(_ s:Service,asStatus:Bool) {
         let input=FileHandle.standardInput.readDataToEndOfFile()
@@ -177,12 +244,18 @@ enum Link {
                 print(snap.cells.map{"\($0.name) 剩 \($0.percent)"}.joined(separator:"   ·   "))
             }
         } else {
-            let started=s == .grok && TaskInfo.first(d,["hookEventName","hook_event_name"])?.lowercased()=="userpromptsubmit"
-            if listening && (started || shouldNotify(s,d)) {
-                let evt=TaskInfo.hook(s,d,started:started)
+            // Grok can import Claude's hook file. Ignore that duplicate delivery.
+            if s == .claude && ProcessInfo.processInfo.environment["GROK_HOOK_EVENT"] != nil {return}
+            let started=s == .grok && hookName(d)=="userpromptsubmit"
+            let attention=waiting(d)
+            if listening && (attention || started || (s != .codex && shouldNotify(s,d))) {
+                var evt=attention ? TaskInfo.attention(s,d):TaskInfo.hook(s,d,started:started)
+                evt.terminalPID=terminal()
                 if started && (evt.work == nil || evt.session == nil) {print("{}");return}
                 try? save(JSONEncoder().encode(evt),to:events.appendingPathComponent(evt.id.uuidString+".json"))
             }
+            // Exit successfully without returning any permission decision.
+            if attention || s == .codex {return}
             print("{}")
         }
     }
@@ -236,12 +309,17 @@ final class Completions {
         }
         pending=pending.filter{Date().timeIntervalSince($0.value.date)<3600}
         for var evt in incoming.sorted(by:{$0.date<$1.date}) {
-            if evt.service == .grok,let session=evt.session,!session.isEmpty {
+            if evt.service==nil {
+                let current=Lineup.load(support.appendingPathComponent("Home.json"))
+                let matches=current.slots.compactMap(\.shortcut).filter{$0.name==evt.source}
+                guard matches.count==1 else{continue}
+                evt.shortcut=matches.first
+            }
+            if !evt.needsApproval,evt.service == .grok,let session=evt.session,!session.isEmpty {
                 if evt.isStart==true {pending[session]=evt;continue}
                 if let start=pending.removeValue(forKey:session),evt.work==nil {
                     evt.work=start.work;evt.isRequest=true
                 }
-                evt.session=nil
             }
             if evt.isStart != true {received?(evt)}
         }

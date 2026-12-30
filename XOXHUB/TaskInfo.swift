@@ -2,7 +2,7 @@ import Foundation
 
 struct Event:Codable,Identifiable {
     var id=UUID()
-    let service:Service
+    let service:Service?
     let date:Date
     let source:String
     var project:String?
@@ -12,7 +12,16 @@ struct Event:Codable,Identifiable {
     var isStart:Bool?
     var threadName:String?
     var isReply:Bool?
-    var headline:String {isReply==true ? "新回复":source.contains("网页") ? "生成结束" : "已完成"}
+    var approval:Bool?
+    var requestID:String?
+    var shortcut:Shortcut?
+    var isWeb:Bool?
+    var nativeWindow:Bool?
+    var terminalPID:Int32?
+    var gravityRecord:Bool?
+    var needsApproval:Bool {approval == true}
+    var agent:Agent {service.map(Agent.builtin) ?? shortcut.map(Agent.link) ?? .empty}
+    var headline:String {needsApproval ? "待确认":isReply==true ? "新回复":isWeb==true ? "生成结束" : "已完成"}
     var displayThread:String? {
         guard let name=threadName,!name.isEmpty,name != displayProject,
               name.range(of:Self.appPattern,options:.regularExpression)==nil else{return nil}
@@ -28,6 +37,7 @@ struct Event:Codable,Identifiable {
         return label
     }
     var info:String {
+        if needsApproval {return work ?? "请回到智能体确认操作"}
         guard let work,!work.isEmpty else {return displayProject == nil ? "打开应用查看本轮结果":"本轮任务已结束"}
         let summary=work.replacingOccurrences(of:Self.appPattern,with:"应用",options:.regularExpression)
         return (isRequest == true ? "任务 · ":"")+summary
@@ -93,34 +103,44 @@ enum TaskInfo {
         Event(service:.codex,date:Date(),source:"Codex",project:folder(item.folder),work:"打开会话查看最新回复",
               session:item.thread,threadName:clean(item.title,maxLength:48),isReply:true)
     }
-    static func agyResponse(_ obj:Dict)->String? {
-        guard let cid=obj["conversationId"] as? String,UUID(uuidString:cid) != nil,let supplied=obj["transcriptPath"] as? String else {return nil}
-        let path=URL(fileURLWithPath:supplied).resolvingSymlinksInPath()
-        let valid=["antigravity","antigravity-cli","antigravity-ide"].contains{app in
-            path.path==home.appendingPathComponent(".gemini/\(app)/brain/\(cid)/.system_generated/logs/transcript.jsonl").path
-        }
-        guard valid,let file=try? FileHandle(forReadingFrom:path) else{return nil}
-        defer{try? file.close()}
-        guard let size=try? file.seekToEnd() else{return nil}
-        try? file.seek(toOffset:size>64000 ? size-64000:0)
-        guard let tail=try? file.read(upToCount:64000),let row=tail.split(separator:10).last,let item=json(row),
-            item["type"] as? String=="PLANNER_RESPONSE",item["status"] as? String=="DONE",
-            item["tool_calls"]==nil,let time=instant(item["created_at"]),abs(time.timeIntervalSinceNow)<180 else {return nil}
-        return clean(item["content"] as? String)
-    }
     static func hook(_ s:Service,_ obj:Dict,started:Bool=false)->Event {
         let path=(obj["workspacePaths"] as? [String])?.first ?? first(obj,["workspaceRoot","workspace_root","cwd"])
         let project=clean(first(obj,["projectName","project_name"]),maxLength:36) ?? folder(path) ?? clean(first(obj,["sessionTitle","session_title","session_name"]),maxLength:36)
-        let result=clean(first(obj,["last_assistant_message","lastAssistantMessage","last_agent_message","taskTitle","task_title","summary"])) ?? (s == .agy ? agyResponse(obj):nil)
+        let gravity=s == .agy && !started ? GravityCompletions.hookReply(obj):nil
+        let result=clean(first(obj,["last_assistant_message","lastAssistantMessage","last_agent_message","taskTitle","task_title","summary"])) ?? gravity?.reply.summary
         let input=clean(first(obj,["lastUserInput","prompt","userPrompt","user_prompt"]),maxLength:48)
-        let sid=s == .grok ? first(obj,["sessionId","session_id"]):nil
-        let name=s == .agy ? "Antigravity" : s == .grok ? "Grok Build":"Claude Code"
-        return Event(service:s,date:Date(),source:name,project:project,work:result ?? input,isRequest:result==nil && input != nil,session:sid,isStart:started)
+        let sid=first(obj,["sessionId","session_id","conversationId"])
+        let name=label(s)
+        return Event(service:s,date:Date(),source:name,project:project,work:result ?? input,isRequest:result==nil && input != nil,session:sid,isStart:started,threadName:gravity?.title,requestID:gravity?.reply.key)
     }
-    static func web(_ s:Service,title:String?)->Event {
+    static func label(_ s:Service)->String {
+        s == .grok ? "Grok Build":s == .claude ? "Claude Code":s.title
+    }
+    // Never forward commands, arguments, approval reasons or raw messages into a banner.
+    static func approvalText(_ tool:String?)->String {
+        switch tool?.lowercased() {
+        case "bash","shell","exec_command","run_command","run_terminal_cmd","shell_command":return "请确认是否允许运行命令"
+        case "edit","write","multiedit","apply_patch","write_to_file","replace_file_content":return "请确认是否允许修改文件"
+        case "webfetch","websearch","read_url_content","open_browser_url":return "请确认是否允许访问网络"
+        case "exitplanmode":return "请确认是否执行计划"
+        case "askuserquestion","request_user_input":return "有问题等你回答"
+        default:return "请回到智能体确认操作"
+        }
+    }
+    static func attention(_ s:Service,_ d:Dict)->Event {
+        let session=first(d,["session_id","sessionId","conversationId"])
+        let path=(d["workspacePaths"] as? [String])?.first ?? first(d,["workspaceRoot","workspace_root","cwd"])
+        let project=clean(first(d,["projectName","project_name"]),maxLength:36) ?? folder(path)
+        let title=s == .codex ? CodexIndex(database:CodexIndex.local).labels(session).name:nil
+        return Event(service:s,date:Date(),source:label(s),project:project,
+                     work:approvalText(first(d,["tool_name","toolName"])),session:session,
+                     threadName:clean(title,maxLength:48),approval:true,
+                     requestID:first(d,["tool_use_id","toolUseId","tool_call_id","call_id","request_id","requestId","notificationId"]))
+    }
+    static func web(_ s:Service,title:String?,waiting:Bool=false)->Event {
         let title=title?.replacingOccurrences(of:#"(?i)\s*[-–—|·]\s*(Claude|Grok)(?:\s*AI)?$"#,with:"",options:.regularExpression)
         var label=clean(title,maxLength:56)
         if ["grok","claude","new chat","新对话","新聊天"].contains(label?.lowercased() ?? ""){label=nil}
-        return Event(service:s,date:Date(),source:s.title+" 网页版",work:label.map{"会话 · "+$0})
+        return Event(service:s,date:Date(),source:s.title+" 网页版",work:waiting ? "请在网页中确认操作":label.map{"会话 · "+$0},threadName:waiting ? label:nil,approval:waiting,isWeb:true)
     }
 }

@@ -213,7 +213,10 @@ final class Desktop:NSObject,NSApplicationDelegate {
         } completionHandler: { [weak self] in if self?.sequence==seq {panel.orderOut(nil)} }
     }
     func enqueue(_ evt:Event,_ test:Bool) {
-        queue.append((evt,test))
+        if evt.needsApproval && !test {
+            let next=queue.firstIndex{!$0.0.needsApproval} ?? queue.endIndex
+            queue.insert((evt,test),at:next)
+        } else {queue.append((evt,test))}
         displayNext()
     }
     var toastFrame:NSRect {
@@ -235,15 +238,12 @@ final class Desktop:NSObject,NSApplicationDelegate {
         win.contentView=Content(rootView:Toast(event:evt,test:test,motion:motion){ [weak self,weak win] in
             guard let self,let win else{return}
             self.endToast(win)
-            if !test {
-                if evt.source.contains("网页"){self.store.open(evt.service,chat:true)}
-                else { self.store.localApp(evt.service) }
-            }
+            if !test {self.store.visit(evt)}
         })
         win.setFrame(r,display:false);win.orderFrontRegardless()
         toastLight.update(win,enabled:store.glow,style:store.style)
         motion.play()
-        let seconds:Double = evt.service == .codex && !test ? 8:5
+        let seconds:Double = test ? 5 : evt.needsApproval ? 10 : evt.service == .codex ? 8:5
         DispatchQueue.main.asyncAfter(deadline:.now()+seconds){[weak self,weak win] in if let win {self?.endToast(win)}}
     }
     func endToast(_ win:Floating) {
