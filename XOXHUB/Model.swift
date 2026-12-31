@@ -7,6 +7,7 @@ struct Due:Identifiable {
     let item:Bucket
     let at:Date
     var forecast=false
+    var deadlineOnly=false
     var id:String {provider.key+item.name+String(at.timeIntervalSince1970)}
 }
 
@@ -103,9 +104,18 @@ final class Store:ObservableObject {
                 guard let time=item.reset,!item.expired(now) else {return nil}
                 return Due(provider:agent,item:item,at:time)
             }
-            if let s=agent.service,let end=publicReset(s)?.activeDeadline(now) {
-                let item=Bucket(name:"额外重置 · 预计",left:nil,reset:end,estimated:true)
-                events.append(Due(provider:agent,item:item,at:end,forecast:true))
+            if let s=agent.service,let reset=publicReset(s),let end=reset.activeDeadline(now) {
+                if let start=reset.start,start<end {
+                    if start>now || Calendar.current.isDate(start,inSameDayAs:now) {
+                        let first=Bucket(name:"额外重置 · 预计开始",left:nil,reset:start,estimated:true)
+                        events.append(Due(provider:agent,item:first,at:start,forecast:true))
+                    }
+                    let last=Bucket(name:"额外重置 · 预计结束",left:nil,reset:end,estimated:true)
+                    events.append(Due(provider:agent,item:last,at:end,forecast:true))
+                } else {
+                    let item=Bucket(name:"额外重置 · 预计",left:nil,reset:end,estimated:true)
+                    events.append(Due(provider:agent,item:item,at:end,forecast:true,deadlineOnly:reset.deadlineOnly==true))
+                }
             }
             return events
         }.sorted{$0.at<$1.at}
@@ -219,7 +229,7 @@ final class Store:ObservableObject {
         log.insert(event,at:0)
         if log.count>30 {log.removeLast()}
         if alerts {popup?(event,false)}
-        guard !event.needsApproval,let service=event.service else{return}
+        guard event.resetAlert != true,!event.needsApproval,let service=event.service else{return}
         DispatchQueue.main.asyncAfter(deadline:.now()+3){[weak self] in
             guard let self,self.monitoring else {return}
             self.refreshAccount(service,force:true)
@@ -232,6 +242,7 @@ final class Store:ObservableObject {
             work:waiting ? "请确认是否允许修改文件":"已更新首页布局",approval:waiting),true)
     }
     func visit(_ event:Event) {
+        guard event.resetAlert != true else{return}
         if let item=event.shortcut,let current=lineup.slots.compactMap(\.shortcut).first(where:{$0.url==item.url}) {
             if event.nativeWindow==true,let id=current.appID,let app=NSRunningApplication.runningApplications(withBundleIdentifier:id).first {
                 close?();app.activate()

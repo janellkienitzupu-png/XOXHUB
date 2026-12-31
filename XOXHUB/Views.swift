@@ -154,7 +154,7 @@ private struct Dates:View {
                                     Text(v.provider.title).fontWeight(.medium)
                                     Text(v.item.name=="每周" ? "个人周重置":compact(v.item.name).replacingOccurrences(of:"Gemini·",with:"")).foregroundStyle(v.forecast ? forecastTint:dim).lineLimit(1).minimumScaleFactor(0.78)
                                     Spacer(minLength:0)
-                                    Text(v.forecast ? fmt(v.at,"HH:mm")+" 前":v.item.dayOnly ? "待定":(v.item.estimated ? "约 ":"")+fmt(v.at,"HH:mm")).foregroundStyle(v.forecast ? forecastTint:tone).fixedSize()
+                                    Text(v.forecast ? fmt(v.at,"HH:mm")+(v.deadlineOnly ? " 前":""):v.item.dayOnly ? "待定":(v.item.estimated ? "约 ":"")+fmt(v.at,"HH:mm")).foregroundStyle(v.forecast ? forecastTint:tone).fixedSize()
                                 }.font(.system(size:11)).monospacedDigit().padding(.horizontal,6).frame(height:25)
                             }.buttonStyle(Rollover())
                         }
@@ -241,7 +241,7 @@ private struct Notices:View {
     var body:some View {
         VStack(spacing:5){
             HStack {
-                Text(store.alerts ? "任务提醒已开启":"已关闭弹窗").foregroundStyle(dim)
+                Text(store.alerts ? "弹窗已开启":"已关闭弹窗").foregroundStyle(dim)
                 Spacer()
                 Button("测试确认"){store.test(true)}.foregroundStyle(warm)
                 Button("测试完成"){store.test()}.foregroundStyle(warm)
@@ -249,7 +249,7 @@ private struct Notices:View {
             if store.log.isEmpty {
                 VStack(spacing:9) {
                     Image(systemName:"bell").font(.system(size:16))
-                    Text("本次运行还没有任务提醒")
+                    Text("本次运行还没有提醒")
                 }.foregroundStyle(dim).frame(maxHeight:.infinity)
             } else {
                 ScrollView {
@@ -262,14 +262,14 @@ private struct Notices:View {
                                     Text(event.source).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
                                     if let project=event.displayProject {Text(project).foregroundStyle(dim).lineLimit(1)}
                                     Spacer(minLength:0)
-                                    Text(event.headline).foregroundStyle(event.needsApproval ? warm:Color.mint).fixedSize()
+                                    Text(event.headline).foregroundStyle(event.needsApproval || event.resetAlert == true ? warm:Color.mint).fixedSize()
                                     Text(fmt(event.date,"HH:mm")).monospacedDigit().foregroundStyle(dim)
                                 }
                                 if let thread=event.displayThread {Text(thread).fontWeight(.semibold).lineLimit(2)}
                                 Text(event.info).foregroundStyle(tone).fixedSize(horizontal:false,vertical:true)
                             }
                         }.font(.system(size:11)).padding(.vertical,4).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.plain).disabled(event.resetAlert == true)
                     }
                 }
             }
@@ -303,7 +303,7 @@ struct Preferences:View {
         ScrollView {
             VStack(alignment:.leading,spacing:7){
                 HStack {
-                    Toggle("完成与审批提醒",isOn:$store.alerts)
+                    Toggle("任务与重置提醒",isOn:$store.alerts)
                     Spacer()
                     Toggle("登录时启动",isOn:Binding(get:{store.autoStart},set:{_ in store.toggleStartup()}))
                 }

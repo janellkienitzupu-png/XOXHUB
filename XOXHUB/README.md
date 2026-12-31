@@ -37,7 +37,7 @@ TIDE_TEMP_ROOT="$dir" ./build/Checks --poll-test
 
 ## 双重置与后台同步
 
-`OfficialPage.swift` 读取四家官网说明页，`OfficialPost.swift` 校验 X 发布者、原帖编号、文本与日期，`PublicResets.swift` 发现链接、协调独立查询和缓存。个人余额与重置日期保存在独立的用量快照。网络查询使用临时会话。悬停面板由 `ResetPair.swift` 绘制。
+`OfficialPage.swift` 读取四家官网说明页，`OfficialPost.swift` 校验 X 发布者、原帖编号、文本与日期，`PublicResets.swift` 发现链接、协调独立查询和缓存。个人余额与重置日期保存在独立的用量快照。公开查询使用临时会话。每轮都向来源发请求，`ResetTransport.swift` 只在收到 HTTP 304 时复用该 URL 的解析结果。不会重用过期预告，也不让 X 嵌入接口的长期缓存掩盖更新。`Tests/TransportChecks.swift` 通过独立的 URLProtocol 测试条件请求、修改、到期和失败。悬停面板由 `ResetPair.swift` 绘制。
 
 运行以下测试会查询公开页面和 X 官方接口，临时显示面板，在当前目录保存悬停、详情、日历和离线状态截图。可选参数 `--snapshot` 用于读取本机用量快照，截图会包含用量数值。默认单元测试使用本地样本。
 

@@ -17,42 +17,48 @@ private struct ResetLine:View {
     }
 }
 
-// A forecast counts down to the *end* of a range, never to a guaranteed refill.
+extension PublicReset {
+    var timeLabel:String {
+        let zone=TimeZone.current.identifier=="Asia/Shanghai" ? "北京时间":"本地时间"
+        return "预计 · "+zone
+    }
+    func countdown(_ now:Date)->String? {
+        guard let end=activeDeadline(now) else{return nil}
+        guard let start,start<end else{return ResetReading.clock(end,now)+(deadlineOnly==true ? " 内":"")}
+        if now<start {return "距预计开始 "+ResetReading.clock(start,now)}
+        return "距预计结束 "+ResetReading.clock(end,now)
+    }
+}
 struct ForecastRow:View {
     @ObservedObject var store:Store
     let service:Service
     var detailed=false
     var body:some View {
         let notice=store.publicReset(service)
-        let end=notice?.activeDeadline(store.now)
         let loading=store.publicLoading || !store.trackPublicResets
         let update=store.recentNotice(service)
         let status=notice?.phase(store.now) ?? (loading ? "查询中":"待官方核实")
-        let countdown=end.map{ResetReading.clock($0,store.now)+" 内"}
+        let countdown=notice?.countdown(store.now)
         let active=notice?.pending(store.now)==true
         let recentReset=update?.kind == .automatic
         let phase=recentReset && status=="暂无预告" ? "下次未公布":status
-        let author=notice?.post.flatMap{OfficialPost($0,service:service)?.author}
-        let helpText=notice?.pacificDay==true ? "原帖只给相对日期，按美国太平洋时间估算。倒计时到预计范围结束，是否到账请看个人用量。":"仅展示可核验的官方预告，实际恢复以个人用量为准。"
+        let helpText=notice?.pacificDay==true ? "原帖只给相对日期，按美国太平洋时间估算。按本机时区显示范围，是否到账请看个人用量。":"仅展示可核验的官方预告，实际恢复以个人用量为准。"
         VStack(spacing:1) {
             ResetLine(symbol:"bolt.fill",title:"官方额外重置",value:countdown ?? phase,
                       color:active || recentReset ? forecastTint:Color(white:0.78))
             HStack(spacing:2) {
-                if active,let url=notice?.post {
-                    let label=author.map{detailed ? "@"+$0:"原帖"} ?? "官网"
-                    Button{store.official(url)} label:{
-                        Text((end==nil ? "": "预计 · ")+label+" ↗")
-                    }.buttonStyle(.plain).help(author.map{"查看 @"+$0+" 的原帖"} ?? "查看官网")
-                    Spacer(minLength:1)
-                    if let end {
-                        Text(detailed ? (notice?.rangeText ?? ""):fmt(end,"M/d HH:mm")+" 前")
+                if active,let notice {
+                    if notice.end != nil {
+                        Text(notice.timeLabel)
+                        Spacer(minLength:2)
+                        Text(notice.rangeText)
+                    } else {
+                        Text("尚未公布具体时刻或时区")
+                        Spacer(minLength:1)
                     }
                 } else if let update {
                     let suffix=detailed && update.preservesWeek ? " · 周期不变":""
-                    Button{store.official(update.link)} label:{
-                        Text(update.title+suffix+" ↗")
-                    }.buttonStyle(.plain).foregroundStyle(recentReset ? forecastTint:Color(white:0.82))
-                        .help("查看官方原帖。此处是发布时间，实际到账请核对个人额度。")
+                    Text(update.title+suffix).foregroundStyle(recentReset ? forecastTint:Color(white:0.82))
                     Spacer(minLength:1)
                     Text(fmt(update.published,"M/d HH:mm")+" 发布")
                 } else {

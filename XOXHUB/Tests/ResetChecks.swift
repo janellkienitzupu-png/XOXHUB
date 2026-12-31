@@ -29,6 +29,27 @@ import Foundation
         }
         print(service.title,item.phase(store.now),item.rangeText,item.post ?? "-","weekly",store.values[service]?.weekly?.absolute(store.now) ?? "-")
     }
+    if let preview=schedule.entries["codex"],preview.activeDeadline(Date()) != nil {
+        let suite="live-schedule-"+UUID().uuidString
+        let defaults=UserDefaults(suiteName:suite)!
+        let old=UserDefaults.standard.object(forKey:"quiet")
+        defer {defaults.removePersistentDomain(forName:suite);UserDefaults.standard.set(old,forKey:"quiet")}
+        d.layout()
+        store.alerts=true
+        store.popup={ [weak d] event,test in d?.enqueue(event,test) }
+        let selected=PublicSchedule(fetched:schedule.fetched,entries:["codex":preview])
+        store.announce(selected,at:Date(),defaults:defaults)
+        store.announce(selected,at:Date(),defaults:defaults)
+        LightingChecks.pump(1.1)
+        guard let toast=d.toast,d.queue.isEmpty,store.log.count==1,
+              store.log.first?.info.contains(preview.rangeText)==true else{throw Issue("Forecast popup or deduplication failed")}
+        let (image,_,_)=try LightingChecks.capture(d.toastLight)
+        try image.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:"forecast-toast.png"))
+        try LightingChecks.click(toast,x:0,y:36)
+        LightingChecks.pump(0.12)
+        guard d.toast==nil,store.windows.isEmpty,store.chats.isEmpty else{throw Issue("Forecast should only dismiss")}
+        print("Verified live forecast banner, time, suppression and dismissal")
+    }
     store.lineup.put(.empty,at:2)
     d.layout();d.show()
     defer {d.hide()}
@@ -120,7 +141,7 @@ func testResetSources(_ check:(Bool,String)->Void)throws {
     check(store.values[.codex]?.weekly?.reset==weekly.reset,"do not label five-hour window as weekly")
     record.checked=now
     store.publicSchedule=PublicSchedule(fetched:now,entries:["codex":record])
-    check(store.due.count==3 && store.due.filter(\.forecast).count==1,"all three dates kept separate")
+    check(store.due.count==4 && store.due.filter(\.forecast).map(\.at)==[record.start!,record.end!],"both forecast edges kept separate from personal dates")
     store.publicFailed=true
     check(store.due.count==2 && store.values[.codex]?.weekly?.percent=="85%","source failure preserves individual quota")
     store.publicFailed=false
@@ -149,6 +170,11 @@ func testRecentNotices(_ check:(Bool,String)->Void)throws {
     let promo="we've doubled weekly limits for all grok bot users through january 4."
     let grok=OfficialPost("https://x.com/bot/status/2135511441415491678",service:.grok)!
     check(grok.recent(promo,at:now)?.kind == .doubleUsage && grok.forecast(promo)==nil,"Grok promotion cannot trigger a reset")
+    var activity=NoticeLinks.Review(unresolved:false)
+    activity.read(grok,body:promo,now:now)
+    let older=OfficialPost("https://x.com/bot/status/2119871982946971659",service:.grok)!
+    activity.read(older,body:"we've reset weekly limits for all grok bot users",now:now)
+    check(activity.update?.kind == .doubleUsage && activity.entry.end==nil,"older reset cannot replace current Grok activity")
     let claude=OfficialPost("https://x.com/ClaudeDevs/status/2135099285721289000",service:.claude)!
     check(claude.recent("we're giving you up to 2x usage until jan 3",at:now)?.kind == .doubleUsage,"Claude developer notice")
     check(claude.recent("we've given users a free reset. use it by tomorrow",at:now)?.kind == .manual,"manual exception")
@@ -161,4 +187,82 @@ func testRecentNotices(_ check:(Bool,String)->Void)throws {
     let d=Store();d.now=now
     d.publicSchedule=PublicSchedule(fetched:now,entries:["antigravity":PublicReset(state:.none)],notices:["antigravity":item!])
     check(d.recentNotice(.agy)?.published==agy.posted && d.due.isEmpty,"announcement date is never a reset deadline")
+}
+
+func testResetMonitoring(_ check:(Bool,String)->Void)throws {
+    let now=instant("2026-12-31T07:00:00Z")!
+    let url="https://x.com/thsottiaux/status/2138509638547222619"
+    let post=OfficialPost(url,service:.codex)!
+    let payload:Dict=["provider_name":"X","provider_url":"https://x.com","url":url,
+                      "author_url":"https://x.com/thsottiaux","html":"<blockquote><p lang=\"en\">Tomorrow = Reset</p></blockquote>"]
+    let jsonData=try JSONSerialization.data(withJSONObject:payload)
+    guard var record=post.verify(jsonData,at:now) else{throw Issue("missed day-first Codex post")}
+    record.checked=now
+    check(record.start==instant("2026-12-31T08:00:00Z") && record.pacificDay,"day-first post uses publication date in PT")
+    check(abs(record.end!.timeIntervalSince(instant("2027-01-01T08:00:00Z")!))<0.002,"year boundary in user zone")
+    check(record.countdown(now)=="距预计开始 01:00:00","before forecast range")
+    check(record.countdown(record.start!)=="距预计结束 1天 00:00:00","countdown switches at range boundary")
+    check(record.countdown(record.end!)==nil,"no countdown after range")
+    for text in ["Tomorrow = Reset!", "Tomorrow, we reset again.", "Tomorrow: rate limit reset", "Reset tomorrow 🔥","Codex reset tomorrow","Tomorrow we'll reset your quota"] {
+        check(post.forecast(text)?.start==record.start,"day first or abbreviated forecast "+text)
+    }
+    for text in ["Tomorrow = Reset?", "Tomorrow = Reset your password","Tomorrow = Reset card","Maybe tomorrow = reset","Tomorrow no reset", "Tomorrow is a weekly refresh","reset tomorrow if possible", "tomorrow = reset cancelled", "tomorrow = reset and 2x limits", "today or tomorrow = reset"] {
+        check(post.forecast(text)==nil,"ignore ambiguous "+text)
+    }
+    let timeline:Dict=["props":["pageProps":["timeline":["entries":[["content":["tweet":["user":["screen_name":"thsottiaux"],"id_str":"2138509638547222619","full_text":"Tomorrow = Reset"]]]]]]]]
+    let raw=String(decoding:try JSONSerialization.data(withJSONObject:timeline),as:UTF8.self)
+    let page=Data(("<script id=\"__NEXT_DATA__\" type=\"application/json\">"+raw+"</script>").utf8)
+    check(PublicTimelines.posts(page,author:post.author,service:.codex,now:now).first?.permalink==url,"profile feed yields a candidate")
+    check(PublicTimelines.posts(page,author:"openai",service:.codex,now:now).isEmpty,"wrong timeline author")
+    let escaped=url.replacingOccurrences(of:"/",with:"\\/")
+    check(NoticeLinks.links(Data(escaped.utf8),service:.codex,at:now).first?.permalink==url,"escaped link discovery")
+    let newer=OfficialPost("https://x.com/thsottiaux/status/2138510638547222619",service:.codex)!
+    var review=NoticeLinks.Review(unresolved:false)
+    review.read(newer,body:"new features available today",now:now)
+    review.read(post,body:"tomorrow = reset",now:now)
+    check(review.entry.start==record.start,"unrelated newest post and missing index hint do not block forecast")
+    for text in ["the reset is cancelled","we've reset usage limits"] {
+        var ended=NoticeLinks.Review(unresolved:true)
+        ended.read(newer,body:text,now:now)
+        ended.read(post,body:"tomorrow = reset",now:now)
+        check(!ended.entry.pending(now),"no replay after newer cancellation or fulfillment")
+    }
+    let suite="reset-tests-"+UUID().uuidString
+    let defaults=UserDefaults(suiteName:suite)!
+    let quiet=UserDefaults.standard.object(forKey:"quiet")
+    defer {defaults.removePersistentDomain(forName:suite);UserDefaults.standard.set(quiet,forKey:"quiet")}
+    let store=Store()
+    store.alerts=true
+    var events=[Event]()
+    store.popup={event,_ in events.append(event)}
+    let schedule=PublicSchedule(fetched:now,entries:["codex":record])
+    store.announce(schedule,at:now,defaults:defaults)
+    store.announce(schedule,at:now.addingTimeInterval(60),defaults:defaults)
+    check(events.count==1 && events.first?.headline=="额外重置","one alert for repeated polling")
+    check(events.first?.info.contains(record.rangeText)==true && events.first?.info.contains("http")==false,"alert displays time directly")
+    let restarted=Store()
+    restarted.announce(schedule,at:now,defaults:defaults)
+    check(restarted.log.isEmpty,"restart does not replay the same preview")
+    let count=events.count
+    for service in Service.allCases {
+        let actor=OfficialPost("https://x.com/"+OfficialPost.authors(service)[0]+"/status/2138509638547222619",service:service)!
+        let relative=actor.forecast("tomorrow = reset")
+        check(service == .codex || (relative != nil && relative?.end==nil),"avoid unsupported timezone "+service.title)
+        check(actor.forecast("tomorrow = reset UTC")?.start==instant("2027-01-01T00:00:00Z"),"explicit zone "+service.title)
+        let exact=PublicReset(state:.announced,post:service.resetInfo,end:now.addingTimeInterval(300),checked:now)
+        store.announce(PublicSchedule(fetched:now,entries:[service.radarID:exact]),at:now,defaults:defaults)
+        check(events.last?.service==service && events.last?.info.contains(exact.rangeText)==true,"official alert "+service.title)
+    }
+    check(events.count==count+4,"same timestamp on distinct platforms")
+    let falseNotice=PublicReset(state:.announced,post:"https://example.org",end:now.addingTimeInterval(500),checked:now)
+    store.announce(PublicSchedule(fetched:now,entries:["codex":falseNotice]),at:now,defaults:defaults)
+    check(events.count==count+4,"no alerts for invalid sources")
+    let confirmation=newer.recent("we've reset usage limits",at:now)!
+    let confirmed=PublicSchedule(fetched:now,entries:[:],notices:["codex":confirmation])
+    store.announce(confirmed,at:now,defaults:defaults)
+    check(events.count==count+4,"old posted resets are not replayed")
+    let issued=newer.posted.addingTimeInterval(20)
+    let fresh=newer.recent("we've reset usage limits",at:issued)!
+    store.announce(PublicSchedule(fetched:issued,entries:[:],notices:["codex":fresh]),at:issued,defaults:defaults)
+    check(events.count==count+5 && events.last?.info.contains("发布")==true,"fresh announcement time labeled")
 }

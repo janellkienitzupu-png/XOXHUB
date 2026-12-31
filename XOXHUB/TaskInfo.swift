@@ -19,9 +19,10 @@ struct Event:Codable,Identifiable {
     var nativeWindow:Bool?
     var terminalPID:Int32?
     var gravityRecord:Bool?
+    var resetAlert:Bool?
     var needsApproval:Bool {approval == true}
     var agent:Agent {service.map(Agent.builtin) ?? shortcut.map(Agent.link) ?? .empty}
-    var headline:String {needsApproval ? "待确认":isReply==true ? "新回复":isWeb==true ? "生成结束" : "已完成"}
+    var headline:String {resetAlert == true ? "额外重置":needsApproval ? "待确认":isReply==true ? "新回复":isWeb==true ? "生成结束" : "已完成"}
     var displayThread:String? {
         guard let name=threadName,!name.isEmpty,name != displayProject,
               name.range(of:Self.appPattern,options:.regularExpression)==nil else{return nil}

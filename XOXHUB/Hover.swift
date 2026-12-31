@@ -85,14 +85,16 @@ struct Toast:View {
                         Spacer(minLength:1)
                         if test { Text("测试").font(.system(size:10)).foregroundStyle(Color(white:0.60)).toastWave(t-0.41) }
                         Group {
-                            if event.needsApproval {
+                            if event.resetAlert == true {
+                                Image(systemName:"bolt.fill").font(.system(size:11))
+                            } else if event.needsApproval {
                                 Image(systemName:"hand.raised.fill").font(.system(size:11))
                             } else if event.service == .codex && event.displayThread != nil {
                                 Circle().fill(Color(red:0.09,green:0.55,blue:1)).frame(width:7,height:7)
                             } else {Image(systemName:"checkmark.circle.fill").font(.system(size:11))}
                         }.modifier(FloatingMark(age:t-0.47))
                         Text(event.headline).font(.system(size:10.5)).toastWave(t-0.515)
-                    }.font(.system(size:12)).lineLimit(1).foregroundStyle(event.needsApproval ? Color(red:1,green:0.74,blue:0.39):Color(red:0.54,green:0.93,blue:0.76))
+                    }.font(.system(size:12)).lineLimit(1).foregroundStyle(event.needsApproval || event.resetAlert == true ? Color(red:1,green:0.74,blue:0.39):Color(red:0.54,green:0.93,blue:0.76))
                     if let thread=event.displayThread {
                         Text(thread).font(.system(size:13,weight:.semibold)).foregroundStyle(.white)
                             .lineLimit(1).truncationMode(.middle).toastWave(t-0.165)
