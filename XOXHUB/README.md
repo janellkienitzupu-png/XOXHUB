@@ -1,6 +1,6 @@
 # XOXHUB 开发与测试
 
-使用 macOS 14 或更新版本、Apple 芯片和 Apple Command Line Tools。无需外部依赖。本次使用 macOS 27.2.1、Swift 6.4.2 和 Swift 5 语言模式编译。
+使用 macOS 14 或更新版本、Apple 芯片和 Apple Command Line Tools。基础功能无需外部依赖。本次使用 macOS 27.2.1、Swift 6.4.2 和 Swift 5 语言模式编译。
 
 在仓库的 XOXHUB 子目录中运行以下命令。
 
@@ -45,6 +45,26 @@ TIDE_TEMP_ROOT="$dir" ./build/Checks --poll-test
 dir="$(mktemp -d /private/tmp/tide-test-XXXXXX)"
 TIDE_TEMP_ROOT="$dir" ./build/Checks --resets-qa
 ```
+
+### 本地模型与分轮验收
+
+`NoticeMeaning.swift` 在规则无法判定时检查来源、受众、时态与回复关系。`NoticeModel.swift` 使用离线 Qwen3 0.6B，仅允许输出四类标签。模型进程串行启动，54 秒内最多尝试 5 次，单次超时 8 秒。连续失败时依次等待 1、2、4、8、16 分钟。缓存最多保存 128 条摘要、分类和时间，最长复用 90 天。停用智能复核后仍会检查官网、原帖和个人用量。
+
+在仓库的 XOXHUB 子目录中执行。首次安装约需下载 657 MB。安装脚本也接受本地缓存目录作为第一个参数，需包含与脚本校验值相符的模型和引擎压缩包。使用可选引擎时还需满足其运行环境要求。
+
+```sh
+(
+  set -e
+  ../packaging/install-notice-model.sh
+  model="$HOME/Library/Application Support/Tide/NoticeModel"
+  ./build/Checks --model-qa "$model"
+  for round in 1 2 3; do
+    ./build/Checks --notice-qa "Tests/Notices/round-$round.json" "$model"
+  done
+)
+```
+
+每轮使用不同的模拟公告并加载真实模型。验收同时检查重复读取不再调用模型、来源错误时拒绝采纳以及恢复后的结果。所有时间按 UTC 核对，只有日期范围时用范围终点检查边界。旧题保留在 `Tests/Notices` 的各子目录中。新一轮验收请另备新题，既有样本只用于回归。
 
 ## 工具栏和开关
 

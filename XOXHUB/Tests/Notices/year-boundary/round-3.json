@@ -1,0 +1,10 @@
+[
+  {"service":"grok","text":"Grok 产品更新。我们已为所有用户补满本次可用额度，现在可以继续使用。","want":"completed","fault":"offline"},
+  {"service":"claude","text":"We will reset everyone's Claude usage in 2 hours.","want":"future","end":"2027-01-01T05:59:00Z","fault":"author"},
+  {"service":"codex","text":"We'll reset Codex limits again tomorrow at 11:35pm PT.","want":"future","end":"2027-01-02T07:35:00Z","fault":"source"},
+  {"service":"agy","text":"The planned Antigravity reset has been delayed.","want":"withdrawn","fault":"missing"},
+  {"service":"codex","text":"We have reset Codex usage to thank everyone who reported the outage.","want":"completed","fault":"provider"},
+  {"service":"grok","text":"Grok 额度还没有重置，问题正在修复中。","want":"other"},
+  {"service":"claude","text":"Claude usage limits will be reset every 7 days. This also applies to new subscribers.","want":"other"},
+  {"service":"agy","text":"We have restored full usage for some Antigravity users.","want":"other"}
+]

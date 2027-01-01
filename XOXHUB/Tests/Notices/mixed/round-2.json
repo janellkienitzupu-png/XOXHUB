@@ -1,0 +1,10 @@
+[
+  {"service":"grok","parent":"Grok will reset all usage limits tomorrow UTC.","text":"At 12:25 AM UTC!","linked":true,"want":"future","end":"2027-01-02T00:25:00Z"},
+  {"service":"claude","parent":"面向所有用户的 Claude 额外重置将于明天进行，按北京时间计算。","text":"北京时间 00:05","linked":true,"want":"future","end":"2027-01-02T16:05:00Z"},
+  {"service":"codex","parent":"Tomorrow we'll reset your Codex usage again.","text":"Just landed!","linked":true,"want":"completed"},
+  {"service":"agy","parent":"We will reset Antigravity limits again soon.","text":"Called off.","linked":true,"want":"withdrawn"},
+  {"service":"codex","text":"Codex allowances will be replenished for everyone on January 9, 2027 at 10:15 PM Pacific Time.","want":"future","end":"2027-01-10T06:15:00Z"},
+  {"service":"claude","parent":"We are going to reset Claude limits tomorrow.","text":"Join the Q&A at 8:00 AM ET.","linked":false,"want":"unspecified"},
+  {"service":"grok","text":"We will reset Grok quotas on January 10, 2027 at 10:30. Update your app to see the new counters.","want":"unspecified"},
+  {"service":"agy","text":"At 6 am PST, a release demo begins. Global reset for all Antigravity users on 2027-01-05 at 11:20 UTC.","want":"future","end":"2027-01-05T11:20:00Z"}
+]

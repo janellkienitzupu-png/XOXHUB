@@ -16,6 +16,12 @@ final class Store:ObservableObject {
     @Published var publicSchedule:PublicSchedule?
     @Published var publicLoading=false
     @Published var publicFailed=false
+    @Published var lastPollFailed=false
+    @Published var modelRetrying=false
+    @Published var semanticEnabled = !UserDefaults.standard.bool(forKey:"disableNoticeModel") {
+        didSet {UserDefaults.standard.set(!semanticEnabled,forKey:"disableNoticeModel")}
+    }
+    let modelInstalled=NoticeClassifier.local.installed
     var trackPublicResets=false
     let toolbar=ToolbarPointer()
     var monitoring=false
@@ -124,7 +130,10 @@ final class Store:ObservableObject {
         monitoring=true
         trackPublicResets=true
         if let data=try? Data(contentsOf:PublicSchedule.cache),let schedule=try? JSONDecoder().decode(PublicSchedule.self,from:data),
-           now.timeIntervalSince(schedule.fetched)<PublicSchedule.lifetime {publicSchedule=schedule}
+           now.timeIntervalSince(schedule.fetched)<PublicSchedule.lifetime || schedule.resolutions != nil {
+            // publicReset still enforces the 10-minute freshness limit.
+            publicSchedule=schedule
+        }
         let file=support.appendingPathComponent("Home.json")
         lineupFile=file;lineup=Lineup.load(file)
         if let data=try? Data(contentsOf:cache),let snapshots=try? JSONDecoder().decode([Snapshot].self,from:data) {
@@ -143,7 +152,9 @@ final class Store:ObservableObject {
         monitor.start()
         refresh()
     }
-    func accept(_ s:Snapshot) {
+    func accept(_ incoming:Snapshot) {
+        var s=incoming
+        s.observeEarlyWeek(after:values[s.provider])
         values[s.provider]=s
         errors[s.provider]=nil
         busy.remove(s.provider)

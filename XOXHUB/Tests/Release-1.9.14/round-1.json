@@ -1,0 +1,10 @@
+[
+  {"service":"codex","text":"Everyone will get a fresh Codex allowance on February 8, 2027 at 10:35 PM PST.","want":"future","end":"2027-02-09T06:35:00Z"},
+  {"service":"claude","text":"We will reset Claude usage on February 28, 2027 at 11:05 PM EST.","want":"future","end":"2027-03-01T04:05:00Z"},
+  {"service":"agy","text":"Antigravity 使用额度将于北京时间 2027年2月2日 00:40 额外重置。","want":"future","end":"2027-02-01T16:40:00Z"},
+  {"service":"grok","text":"We will reset all Grok usage within 37 minutes.","want":"future","end":"2027-01-01T04:36:00Z"},
+  {"service":"claude","text":"Claude usage limits will reset every other Monday at 6 AM UTC.","want":"other"},
+  {"service":"codex","text":"Will Codex usage be reset for everyone on February 8, 2027?","want":"other"},
+  {"service":"grok","text":"Grok 限时双倍用量活动将在本周六结束。","want":"other"},
+  {"service":"agy","text":"We will reset Antigravity usage tomorrow at 7:20 local time.","want":"unspecified"}
+]

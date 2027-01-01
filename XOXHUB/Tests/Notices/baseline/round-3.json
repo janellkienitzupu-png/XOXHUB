@@ -1,0 +1,48 @@
+[
+  {
+    "service": "codex",
+    "text": "Codex 现在已经为全体用户补满了可用额度。",
+    "want": "completed",
+    "fault": "offline"
+  },
+  {
+    "service": "grok",
+    "text": "The Grok reset is cancelled.",
+    "want": "withdrawn",
+    "fault": "author"
+  },
+  {
+    "service": "claude",
+    "text": "We will reset Claude usage on January 4, 2027 at 9:15am PST.",
+    "end": "2027-01-04T17:15:00Z",
+    "want": "future",
+    "fault": "source"
+  },
+  {
+    "service": "agy",
+    "text": "All Antigravity limits have been reset.",
+    "want": "completed",
+    "fault": "missing"
+  },
+  {
+    "service": "codex",
+    "text": "Your Codex quota is now back to 100% if you switch plans.",
+    "want": "other"
+  },
+  {
+    "service": "claude",
+    "text": "Claude will reset everyone's password on January 6, 2027 at 06:00 UTC.",
+    "want": "other"
+  },
+  {
+    "service": "grok",
+    "text": "There is a new Grok version. Your allowance has not been restored.",
+    "want": "other"
+  },
+  {
+    "service": "agy",
+    "text": "We've reset Gemini quota for everyone using Antigravity.",
+    "want": "completed",
+    "fault": "provider"
+  }
+]

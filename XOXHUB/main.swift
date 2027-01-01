@@ -27,6 +27,8 @@ if arguments.count==3 && arguments[1]=="--check",let s=Service(rawValue:argument
     exit(0)
 }
 #if TESTING
+if arguments.contains("--notice-qa"){do {try checkChallenges();exit(0)} catch {print(error);exit(1)}}
+if arguments.contains("--model-qa"){do {try checkLocalModel();exit(0)} catch {print(error);exit(1)}}
 if arguments.contains("--gravity-replay"){
     do {try gravityReplay();exit(0)}
     catch {print(error.localizedDescription);exit(1)}

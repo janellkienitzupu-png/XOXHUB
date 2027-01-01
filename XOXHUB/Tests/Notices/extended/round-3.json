@@ -1,0 +1,10 @@
+[
+  {"service":"claude","text":"Good news for everyone using Claude! We have just replenished your full usage allowance.","want":"completed","fault":"author"},
+  {"service":"agy","text":"北京时间 2027年1月4日 06:50，Antigravity 将额外重置所有用户的额度。","want":"future","end":"2027-01-03T22:50:00Z","fault":"offline"},
+  {"service":"codex","text":"A one-time reset for Codex usage will take place on January 7, 2027 at 12:01 am PST.","want":"future","end":"2027-01-07T08:01:00Z","fault":"source"},
+  {"service":"grok","text":"The global Grok reset has been postponed. We will share a new date later.","want":"withdrawn","fault":"missing"},
+  {"service":"claude","text":"With your Claude subscription you can redeem a reset card by January 5, 2027 at 4pm ET.","want":"other","fault":"provider"},
+  {"service":"codex","text":"Is it true that Codex quotas are going to be refilled tonight?","want":"other"},
+  {"service":"agy","text":"We will reset Gemini quota for everyone using Antigravity at 10:30 or 11:30 UTC tomorrow.","want":"unspecified"},
+  {"service":"grok","text":"We just reset Grok usage for your account. Please check your inbox.","want":"other"}
+]

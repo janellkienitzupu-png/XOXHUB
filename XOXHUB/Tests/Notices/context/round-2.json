@@ -1,0 +1,10 @@
+[
+  {"service":"grok","parent":"Global reset for Grok tomorrow, eastern US.","text":"11:50 pm EST","linked":true,"want":"future","end":"2027-01-03T04:50:00Z"},
+  {"service":"agy","parent":"We will reset Antigravity usage today PT.","text":"09:00 UTC","linked":true,"want":"future","end":"2027-01-02T07:59:59Z"},
+  {"service":"claude","parent":"A new reset for Claude usage is coming soon.","text":"It’s here!","linked":true,"want":"completed"},
+  {"service":"codex","parent":"Today we reset again.","text":"取消","linked":false,"want":"future","end":"2027-01-02T07:59:59Z"},
+  {"service":"claude","text":"Claude usage quotas will be refreshed for everyone at 13:05 UTC on 2027-01-09.","want":"future","end":"2027-01-09T13:05:00Z"},
+  {"service":"codex","text":"The new Codex app launches on January 15, 2027 at 6am ET. We will reset everyone's usage on January 14, 2027 at 23:50 PST.","want":"future","end":"2027-01-15T07:50:00Z"},
+  {"service":"agy","text":"Antigravity 将于明天额外重置所有用户的额度，具体时间稍后通知。","want":"unspecified"},
+  {"service":"grok","parent":"We will reset Grok usage for everyone today.","text":"Canceled!","linked":true,"want":"withdrawn"}
+]

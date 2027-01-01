@@ -1,0 +1,10 @@
+[
+  {"service":"codex","text":"All Codex accounts will receive a fresh allowance on January 13, 2027 at 08:30 UTC.","want":"future","end":"2027-01-13T08:30:00Z","fault":"offline"},
+  {"service":"agy","text":"We're resetting Gemini quota right now for all Antigravity users!","want":"completed","fault":"provider"},
+  {"service":"grok","text":"Grok 服务已恢复。我们将在北京时间 2027年1月9日 00:20 额外重置用量。","want":"future","end":"2027-01-08T16:20:00Z","fault":"source"},
+  {"service":"claude","text":"All Claude usage limits have just been reset.","want":"completed","fault":"missing"},
+  {"service":"codex","text":"Your Codex reset is postponed. New time pending.","want":"withdrawn","fault":"author"},
+  {"service":"grok","text":"We will reset API limits for Grok developers tomorrow at 6am EST.","want":"other"},
+  {"service":"claude","text":"因网络中断，Claude 额度仍未恢复，我们将在修复后说明。","want":"other"},
+  {"service":"agy","text":"We are updating the design of the Antigravity usage page. No quota changes.","want":"other"}
+]

@@ -12,6 +12,10 @@ import Foundation
         let data=try Data(contentsOf:file)
         for snap in try JSONDecoder().decode([Snapshot].self,from:data){store.values[snap.provider]=snap}
     }
+    if let idx=CommandLine.arguments.firstIndex(of:"--previous-schedule"),idx+1<CommandLine.arguments.count {
+        let data=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[idx+1]))
+        store.publicSchedule=try JSONDecoder().decode(PublicSchedule.self,from:data)
+    }
     store.trackPublicResets=true
     store.refreshSchedule()
     let deadline=Date().addingTimeInterval(100)
@@ -77,6 +81,8 @@ import Foundation
     store.showService(.agy);try capture("agy-detail")
     store.showService(.grok);try capture("grok-detail")
     store.showService(.claude);try capture("claude-detail")
+    store.detail=nil;store.page=3;try capture("model-preferences")
+    print(schedule.sourceStatus,"model installed",store.modelInstalled,"enabled",store.semanticEnabled,"inferences",NoticeClassifier.shared.runs)
     store.expand(false);store.hover(.codex)
     store.publicFailed=true
     guard store.due.allSatisfy({!$0.forecast}) else{throw Issue("offline forecast")}
@@ -201,7 +207,7 @@ func testResetMonitoring(_ check:(Bool,String)->Void)throws {
     check(record.start==instant("2026-12-31T08:00:00Z") && record.pacificDay,"day-first post uses publication date in PT")
     check(abs(record.end!.timeIntervalSince(instant("2027-01-01T08:00:00Z")!))<0.002,"year boundary in user zone")
     check(record.countdown(now)=="距预计开始 01:00:00","before forecast range")
-    check(record.countdown(record.start!)=="距预计结束 1天 00:00:00","countdown switches at range boundary")
+    check(record.countdown(record.start!)==nil && record.phase(record.start!)=="等待官方确认","window end is not the next refill")
     check(record.countdown(record.end!)==nil,"no countdown after range")
     for text in ["Tomorrow = Reset!", "Tomorrow, we reset again.", "Tomorrow: rate limit reset", "Reset tomorrow 🔥","Codex reset tomorrow","Tomorrow we'll reset your quota"] {
         check(post.forecast(text)?.start==record.start,"day first or abbreviated forecast "+text)

@@ -1,0 +1,10 @@
+[
+  {"service":"codex","text":"本次服务故障已排除，所有 Codex 用户的可用额度现在已恢复至满额。周末愉快！","want":"completed"},
+  {"service":"claude","text":"Everyone will receive a fresh Claude usage allowance on January 12, 2027 at 1:25 PM ET. Thanks everyone!","want":"future","end":"2027-01-12T18:25:00Z"},
+  {"service":"agy","text":"We will reset Antigravity usage for every user tomorrow at 3:05 PM UTC.","want":"future","end":"2027-01-02T15:05:00Z"},
+  {"service":"grok","text":"We have cancelled the upcoming Grok reset due to an outage.","want":"withdrawn"},
+  {"service":"claude","text":"Every other Monday the Claude quota will reset, including next week.","want":"other"},
+  {"service":"grok","text":"Grok users can claim a manual reset from the account page. Offer expires January 20, 2027 at 12 pm ET.","want":"other"},
+  {"service":"codex","text":"Wishing all of you a happy new year! We have just reset Codex usage for everyone.","want":"completed"},
+  {"service":"agy","text":"Gemini 配额最高可增加一倍，只有部分用户可兑换此活动权益。","want":"other"}
+]

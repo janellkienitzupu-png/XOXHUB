@@ -314,6 +314,19 @@ struct Preferences:View {
                 }
                 LightingOptions(store:store)
                 divider.frame(height:1)
+                HStack {
+                    Toggle("公告智能复核",isOn:store.modelInstalled ? $store.semanticEnabled:.constant(false))
+                        .disabled(!store.modelInstalled)
+                    Spacer()
+                    Text(!store.modelInstalled ? "模型未安装":!store.semanticEnabled ? "仅规则":store.modelRetrying ? "稍后重试":"本机 Qwen3")
+                        .font(.system(size:10.5)).foregroundStyle(dim)
+                }.help("仅在规则无法确认公告时调用本机模型，不发送账号或任务信息。")
+                if let schedule=store.publicSchedule {
+                    Text(store.lastPollFailed ? "最近查询失败，正在自动重试":schedule.sourceStatus)
+                        .help("本轮成功读取的服务数。时间线无法访问时，仍会通过公开索引查找并核对 X 原帖。")
+                        .font(.system(size:10.5)).foregroundStyle(dim).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                divider.frame(height:1)
                 ForEach(Service.allCases){s in
                     HStack(spacing:8){
                         PlatformMark(service:s,side:14)

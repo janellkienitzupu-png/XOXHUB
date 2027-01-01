@@ -20,7 +20,7 @@ extension Snapshot {
 
 // Public announcements have no personal balance and never enter Quotas.json.
 struct PublicReset:Codable {
-    enum State:String,Codable {case none,unverified,announced}
+    enum State:String,Codable {case none,unverified,announced,weekUpdated,failed}
     let state:State
     var post:String?
     var start:Date?
@@ -36,7 +36,12 @@ struct PublicReset:Codable {
         switch state {
         case .none:return "暂无预告"
         case .unverified:return "待官方核实"
-        case .announced:return !pending(now) ? "预告已到期":end==nil ? "时间待定":"预计"
+        case .failed:return "查询失败"
+        case .weekUpdated:return "周额度已更新"
+        case .announced:
+            guard pending(now) else{return "预告已到期"}
+            if let start,start<=now {return "等待官方确认"}
+            return end==nil ? "时间待定":"预计"
         }
     }
     var rangeText:String {
@@ -104,17 +109,19 @@ enum ResetIndex {
         return Summary(hints:result,expires:generated.addingTimeInterval(86400))
     }
 
-    static func latest(_ data:Data,service:Service)->OfficialPost? {
+    // A valid, empty history has no pending preview. A challenge page or
+    // unexpected schema must remain distinguishable from an empty history.
+    static func history(_ data:Data,service:Service)throws->OfficialPost? {
         let pending:[Dict]
         let marker="&quot;initialProductHistory&quot;:[0,{&quot;id&quot;:[0,&quot;"+service.radarID+"&quot;]"
         if data.range(of:Data(marker.utf8)) != nil,
            let items=fragment("pendingResetActions",before:"eventSlugs",in:data) as? [Dict] {
             pending=items
         } else {
-            guard let doc=try? document("initialProductHistory",in:data),
-                  field(doc["id"]) as? String==service.radarID,
+            let doc=try document("initialProductHistory",in:data)
+            guard field(doc["id"]) as? String==service.radarID,
                   let history=field(doc["history"]) as? Dict,
-                  let items=field(history["pendingResetActions"]) as? [Dict] else{return nil}
+                  let items=field(history["pendingResetActions"]) as? [Dict] else{throw Issue("预告索引格式有变")}
             pending=items
         }
         var candidates=[OfficialPost]()
@@ -137,23 +144,32 @@ struct PublicSchedule:Codable {
     var sites=[String:PublicReset]()
     var notices:[String:RecentNotice]?
     var catalog:NoticeLinks?
+    var resolutions:[String:ResetResolution]?
+    var verifiedOriginals:[String]?
     static let cache=support.appendingPathComponent("PublicResets.json")
     static let lifetime:TimeInterval=600
+    var sourceStatus:String {
+        let count=sites.values.filter{$0.checked != nil}.count
+        let direct=catalog?.directOK?.count ?? 0
+        let originals=verifiedOriginals?.count ?? 0
+        return fmt(fetched,"HH:mm")+"  官网 \(count)/4 · X 原帖 \(originals)/4 · 时间线 \(direct)/4"
+    }
 
-    static func sites(using client:ResetTransport,session:URLSession) async ->[String:PublicReset] {
+    static func sites(using client:ResetTransport,session:URLSession,classifier:NoticeClassifier?) async ->[String:PublicReset] {
         var result=[String:PublicReset]()
         await withTaskGroup(of:(String,PublicReset).self){group in
             for s in Service.allCases {
                 let key=s.radarID
                 group.addTask {
                     do {
-                        var item=try await client.sites.read(URL(string:s.resetInfo)!,using:session) {data in
-                            try OfficialPage.check(data,service:s,at:Date())
-                        } expires: { $0.end ?? .distantFuture }
+                        let report=try await client.sites.read(URL(string:s.resetInfo)!,using:session) {data in
+                            try OfficialPage.scan(data,service:s,at:Date())
+                        } expires: { $0.expires }
+                        var item=await report.verified(s,at:Date(),classifier:classifier)
                         item.checked=Date()
                         return (key,item)
                     } catch {
-                        return (key,PublicReset(state:.unverified))
+                        return (key,PublicReset(state:.failed))
                     }
                 }
             }
@@ -169,48 +185,66 @@ struct PublicSchedule:Codable {
         return page?.hints ?? [:]
     }
 
-    static func load(previous:Self?,using client:ResetTransport = .shared) async ->Self? {
+    static func load(previous:Self?,using client:ResetTransport = .shared,classifier:NoticeClassifier?=nil) async ->Self? {
         let session=client.makeSession()
         defer {session.finishTasksAndInvalidate()}
-        async let checks=sites(using:client,session:session)
+        async let checks=sites(using:client,session:session,classifier:classifier)
         async let hints=hints(using:client,session:session)
         let links=await NoticeLinks.discover(using:client,session:session,previous:previous?.catalog)
         let candidates=await hints
         var records=[String:PublicReset]()
         var notices=[String:RecentNotice]()
-        await withTaskGroup(of:(String,PublicReset,RecentNotice?).self){group in
+        var terminals=[String:OfficialPost]()
+        var verified=[String]()
+        await withTaskGroup(of:(String,NoticeLinks.Review).self){group in
             for s in Service.allCases {
                 let possible=candidates[s]
                 group.addTask {
-                    let (item,update)=await links.verify(s,session:session,expected:possible)
-                    return (s.radarID,item,update)
+                    let review=await links.verify(s,session:session,expected:possible,classifier:classifier)
+                    return (s.radarID,review)
                 }
             }
-            for await (id,item,update) in group {records[id]=item;notices[id]=update}
+            for await (id,review) in group {
+                records[id]=review.entry;notices[id]=review.update;terminals[id]=review.terminal
+                if review.originalRead {verified.append(id)}
+            }
         }
-        let pages=await checks
-        guard !notices.isEmpty || records.values.contains(where:{$0.state == .announced}) || pages.values.contains(where:{$0.checked != nil}) else{return nil}
+        var pages=await checks
+        guard !terminals.isEmpty || !notices.isEmpty || records.values.contains(where:{$0.state == .announced}) || pages.values.contains(where:{$0.checked != nil}) else{return nil}
+        var resolutions=[String:ResetResolution]()
         for s in Service.allCases {
             let key=s.radarID
-            guard let site=pages[key] else{continue}
+            guard var site=pages[key] else{continue}
+            if site.state == .announced {
+                let prior=previous?.sites[key]
+                let firstSeen=prior?.end==site.end ? (prior?.discovered ?? prior?.checked):nil
+                site.discovered=firstSeen ?? site.checked
+                pages[key]=site
+            }
+            let closed=resolution(s,terminal:terminals[key],previous:previous,site:site,now:Date())
+            resolutions[key]=closed
+            if let item=records[key],closed?.suppresses(item,service:s)==true {
+                records[key]=PublicReset(state:.none)
+            }
+            if closed?.suppresses(site,service:s)==true {site=PublicReset(state:.none,checked:site.checked)}
             if let siteDate=site.activeDeadline(Date()),
                siteDate <= (records[key]?.activeDeadline(Date()) ?? .distantFuture) {
                 records[key]=site
-            } else if records[key]?.state == .unverified || (site.checked==nil && records[key]?.state != .announced),
+            } else if records[key]?.state == .failed || (site.checked==nil && records[key]?.state != .announced),
                       let old=previous?.entries[key],old.pending(Date()),let checked=old.checked,
                       Date().timeIntervalSince(checked)<Self.lifetime,
-                      (notices[key]?.published ?? .distantPast)<checked,
-                      (old.post==s.resetInfo ? site.checked==nil : records[key]?.state == .unverified) {
+                      closed?.suppresses(old,service:s) != true,
+                      (old.post==s.resetInfo ? site.checked==nil : records[key]?.state == .failed) {
                 // A transient outage may reuse an actual verification for at most
                 // ten minutes. Never advance its timestamp or the announced range.
                 records[key]=old
-            } else if records[key]?.state == PublicReset.State.none,site.checked==nil {
-                records[key]=PublicReset(state:.unverified)
+            } else if records[key]?.state == PublicReset.State.none,site.checked==nil,terminals[key]==nil {
+                records[key]=PublicReset(state:.failed)
             } else if records[key]==nil {
                 records[key]=PublicReset(state:.unverified)
             }
         }
-        return Self(fetched:Date(),entries:records,sites:pages,notices:notices,catalog:links)
+        return Self(fetched:Date(),entries:records,sites:pages,notices:notices,catalog:links,resolutions:resolutions,verifiedOriginals:verified.sorted())
     }
 }
 
@@ -218,7 +252,7 @@ extension Store {
     func publicReset(_ s:Service)->PublicReset? {
         guard !publicFailed,let schedule=publicSchedule,
               now.timeIntervalSince(schedule.fetched)<PublicSchedule.lifetime,
-              let item=schedule.entries[s.radarID] else{return nil}
+              let item=schedule.visibleEntry(s,account:values[s],at:now) else{return nil}
         if item.state == .announced {
             guard let url=item.post,let checked=item.checked,now.timeIntervalSince(checked)<PublicSchedule.lifetime,
                   s.trustsResetLink(url) else{return PublicReset(state:.unverified)}
@@ -237,9 +271,13 @@ extension Store {
         publicLoading=true
         lastPublicCheck=Date()
         let previous=publicSchedule
+        let classifier:NoticeClassifier? = semanticEnabled && modelInstalled ? .shared:nil
         Task { @MainActor [weak self] in
-            let fresh=await PublicSchedule.load(previous:previous)
+            let fresh=await PublicSchedule.load(previous:previous,classifier:classifier)
+            let paused=await classifier?.retrying() ?? false
             guard let self else{return}
+            self.modelRetrying=paused
+            self.lastPollFailed=fresh==nil
             self.publicFailed=fresh==nil && Date().timeIntervalSince(previous?.fetched ?? .distantPast)>=PublicSchedule.lifetime
             self.publicLoading=false
             if let fresh {

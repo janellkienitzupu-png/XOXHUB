@@ -1,0 +1,10 @@
+[
+  {"service":"claude","parent":"To thank our community, we will reset Claude usage tomorrow PT.","text":"At 12:30pm PT","linked":true,"want":"future","end":"2027-01-02T20:30:00Z"},
+  {"service":"codex","parent":"Another reset for everyone using Codex tomorrow.","text":"All done!","linked":true,"want":"completed"},
+  {"service":"grok","text":"There will be a fresh usage allowance for all Grok users at 5:40 AM UTC on January 8, 2027. Happy New Year!","want":"future","end":"2027-01-08T05:40:00Z"},
+  {"service":"agy","parent":"Antigravity 明天将额外重置额度。","text":"已取消！","linked":true,"want":"withdrawn"},
+  {"service":"grok","parent":"Resetting Grok usage tomorrow.","text":"11:20 PDT","linked":false,"want":"unspecified"},
+  {"service":"claude","text":"We will reset Claude limits tomorrow at 12:00 UTC or 17:00 UTC depending on the region.","want":"unspecified"},
+  {"service":"agy","text":"January 9, 2027 at 9pm PT is our meetup. We will reset Antigravity usage on 2027-01-10 at 13:45 UTC.","want":"future","end":"2027-01-10T13:45:00Z"},
+  {"service":"codex","text":"明天我们将于北京时间 23:00 额外重置所有用户的 Codex 用量。","want":"future","end":"2027-01-02T15:00:00Z"}
+]

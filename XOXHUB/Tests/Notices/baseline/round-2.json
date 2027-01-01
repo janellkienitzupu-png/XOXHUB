@@ -1,0 +1,55 @@
+[
+  {
+    "service": "codex",
+    "parent": "We will reset Codex usage for everyone tomorrow.",
+    "text": "At 10:45 AM PST.",
+    "linked": true,
+    "want": "future",
+    "end": "2027-01-02T18:45:00Z"
+  },
+  {
+    "service": "agy",
+    "parent": "We will reset Gemini quotas for all Antigravity users within the next three hours.",
+    "text": "It's now live!",
+    "linked": true,
+    "want": "completed"
+  },
+  {
+    "service": "claude",
+    "parent": "所有用户的 Claude 额度将于明天进行额外重置。",
+    "text": "已延期。",
+    "linked": true,
+    "want": "withdrawn"
+  },
+  {
+    "service": "grok",
+    "parent": "We will reset Grok usage limits soon.",
+    "text": "7:40pm EST",
+    "linked": false,
+    "want": "unspecified"
+  },
+  {
+    "service": "claude",
+    "parent": "We will reset all Claude usage limits tomorrow.",
+    "text": "8pm UTC or 9pm UTC",
+    "linked": true,
+    "want": "unspecified"
+  },
+  {
+    "service": "grok",
+    "text": "Users of Grok will get a fresh quota on January 6, 2027 at 19:15 GMT.",
+    "want": "future",
+    "end": "2027-01-06T19:15:00Z"
+  },
+  {
+    "service": "codex",
+    "text": "At 4pm PT we will open a livestream. We will reset Codex usage on January 5, 2027 at 7pm PST.",
+    "want": "future",
+    "end": "2027-01-06T03:00:00Z"
+  },
+  {
+    "service": "agy",
+    "text": "Antigravity extra reset lands at 11:35 tomorrow.",
+    "want": "unspecified"
+  }
+]

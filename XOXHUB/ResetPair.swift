@@ -26,7 +26,7 @@ extension PublicReset {
         guard let end=activeDeadline(now) else{return nil}
         guard let start,start<end else{return ResetReading.clock(end,now)+(deadlineOnly==true ? " 内":"")}
         if now<start {return "距预计开始 "+ResetReading.clock(start,now)}
-        return "距预计结束 "+ResetReading.clock(end,now)
+        return nil
     }
 }
 struct ForecastRow:View {
@@ -37,11 +37,13 @@ struct ForecastRow:View {
         let notice=store.publicReset(service)
         let loading=store.publicLoading || !store.trackPublicResets
         let update=store.recentNotice(service)
-        let status=notice?.phase(store.now) ?? (loading ? "查询中":"待官方核实")
+        let failed=store.publicFailed || store.lastPollFailed || notice?.state == .failed
+        let status=notice?.phase(store.now) ?? (failed ? "查询失败":loading ? "查询中":"待官方核实")
         let countdown=notice?.countdown(store.now)
         let active=notice?.pending(store.now)==true
         let recentReset=update?.kind == .automatic
-        let phase=recentReset && status=="暂无预告" ? "下次未公布":status
+        let confirmed=recentReset && notice?.state == PublicReset.State.none && store.now.timeIntervalSince(update?.published ?? .distantPast)<86400
+        let phase=failed && !active ? "查询失败":confirmed ? "已重置":recentReset && status=="暂无预告" ? "下次未公布":status
         let helpText=notice?.pacificDay==true ? "原帖只给相对日期，按美国太平洋时间估算。按本机时区显示范围，是否到账请看个人用量。":"仅展示可核验的官方预告，实际恢复以个人用量为准。"
         VStack(spacing:1) {
             ResetLine(symbol:"bolt.fill",title:"官方额外重置",value:countdown ?? phase,
@@ -49,24 +51,32 @@ struct ForecastRow:View {
             HStack(spacing:2) {
                 if active,let notice {
                     if notice.end != nil {
-                        Text(notice.timeLabel)
+                        Text(failed ? "上次核实":notice.timeLabel)
                         Spacer(minLength:2)
                         Text(notice.rangeText)
                     } else {
                         Text("尚未公布具体时刻或时区")
                         Spacer(minLength:1)
                     }
+                } else if failed {
+                    Text("正在自动重试")
+                    Spacer(minLength:1)
+                    if let checked=store.publicSchedule?.sites[service.radarID]?.checked {Text(fmt(checked,"HH:mm")+" 已查官网")}
+                } else if notice?.state == .weekUpdated {
+                    Text("个人周周期已提前更新")
+                    Spacer(minLength:1)
+                    Text("官方待确认")
                 } else if let update {
                     let suffix=detailed && update.preservesWeek ? " · 周期不变":""
-                    Text(update.title+suffix).foregroundStyle(recentReset ? forecastTint:Color(white:0.82))
+                    Text((confirmed && service == .codex ? "下次时间未公布":update.title)+suffix).foregroundStyle(recentReset ? forecastTint:Color(white:0.82))
                     Spacer(minLength:1)
-                    Text(fmt(update.published,"M/d HH:mm")+" 发布")
+                    Text(fmt(update.published,"M/d HH:mm")+(confirmed ? " 公告":" 发布"))
                 } else {
                     Text(status=="待官方核实" ? "核实后显示时间":loading && notice==nil ? "查询官方公告":"有新预告时显示时间")
                     Spacer(minLength:1)
                     if let checked=store.publicSchedule?.sites[service.radarID]?.checked {
                         Text(fmt(checked,"HH:mm")+" 已查官网")
-                    } else if !loading {Text("点刷新重试")}
+                    } else if !loading {Text("自动重试中")}
                 }
             }.font(.system(size:10)).monospacedDigit().foregroundStyle(Color(white:0.68))
                 .lineLimit(1).minimumScaleFactor(0.76).frame(height:12)

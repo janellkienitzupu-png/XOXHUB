@@ -1,0 +1,10 @@
+[
+  {"service":"agy","parent":"We will reset Gemini usage tomorrow Pacific time.","text":"6:05am PST","linked":true,"want":"future","end":"2027-01-02T14:05:00Z"},
+  {"service":"codex","parent":"We will reset Codex usage soon.","text":"The conference starts at 17:00 GMT","linked":false,"want":"unspecified"},
+  {"service":"grok","parent":"We will reset Grok usage later today.","text":"It is now live!","linked":true,"want":"completed"},
+  {"service":"claude","parent":"We will reset Claude limits in the next 5 hours.","text":"Postponed!","linked":true,"want":"withdrawn"},
+  {"service":"codex","text":"After our migration, we'll give everyone a fresh Codex allowance at 11:40 PM PST on January 10, 2027.","want":"future","end":"2027-01-11T07:40:00Z"},
+  {"service":"claude","text":"Please check the status page at 9:15 AM UTC. We will reset your Claude usage at 15:45 UTC tomorrow.","want":"future","end":"2027-01-02T15:45:00Z"},
+  {"service":"agy","text":"Antigravity extra reset tomorrow at 08:15 UTC+3.","want":"unspecified"},
+  {"service":"grok","text":"All Grok users will get a fresh quota tomorrow at 6:30 pm ET.","want":"future","end":"2027-01-01T23:30:00Z"}
+]

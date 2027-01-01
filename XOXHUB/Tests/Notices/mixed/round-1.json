@@ -1,0 +1,10 @@
+[
+  {"service":"claude","text":"Every Claude user has their full usage allowance back now. Have a wonderful weekend!","want":"completed"},
+  {"service":"codex","text":"We're giving you a starter guide for Codex. It explains when your limits reset every seven days.","want":"other"},
+  {"service":"agy","text":"Antigravity 用户可留意本次补偿，Google 将于北京时间 2027年1月6日 23:40 额外重置所有用户的额度。","want":"future","end":"2027-01-06T15:40:00Z"},
+  {"service":"grok","text":"For all Grok users, the bonus reset is postponed until January 8, 2027 at 6:55 am EST.","want":"future","end":"2027-01-08T11:55:00Z"},
+  {"service":"codex","text":"We will not reset Codex limits tomorrow after all.","want":"withdrawn"},
+  {"service":"claude","text":"我们发现 Claude 剩余可用额度已清零的问题，正在排查，请等待后续说明。","want":"other"},
+  {"service":"grok","text":"Every 24 hours Grok usage counters return to their initial value.","want":"other"},
+  {"service":"agy","text":"We have just refilled the usage allowance for all Antigravity accounts following an interruption.","want":"completed"}
+]

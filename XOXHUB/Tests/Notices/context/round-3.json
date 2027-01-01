@@ -1,0 +1,10 @@
+[
+  {"service":"grok","text":"因服务短时不可用，我们已为所有 Grok 用户重新充满本轮使用额度。","fault":"offline","want":"completed"},
+  {"service":"codex","text":"A fresh Codex quota will be provided to everyone on January 16, 2027 at 00:05 UTC.","fault":"provider","want":"future","end":"2027-01-16T00:05:00Z"},
+  {"service":"claude","text":"The next Claude reset is on hold while we fix the billing page.","fault":"missing","want":"withdrawn"},
+  {"service":"agy","text":"Antigravity 的额外重置没有取消，请以后续公告为准。","fault":"source","want":"other"},
+  {"service":"codex","text":"We will reset the Codex cache for all users on January 3, 2027 at 9pm PT.","fault":"author","want":"other"},
+  {"service":"grok","text":"We will reset Grok usage within the next 90 minutes.","want":"future","end":"2027-01-01T05:29:00Z"},
+  {"service":"claude","text":"This reset is for Claude API users only. It is not a subscription reset.","want":"other"},
+  {"service":"agy","text":"我们已为所有用户补充了 Antigravity 额度。","want":"completed"}
+]

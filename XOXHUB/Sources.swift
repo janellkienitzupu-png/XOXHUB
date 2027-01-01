@@ -47,7 +47,7 @@ enum ProviderCLI {
             b.append(10);try input.fileHandleForWriting.write(contentsOf:b)
         }
         if provider == .codex {
-            try send(["method":"initialize","id":1,"params":["clientInfo":["name":"tidebar","title":"XOXHUB","version":"1.9.12"]]])
+            try send(["method":"initialize","id":1,"params":["clientInfo":["name":"tidebar","title":"XOXHUB","version":"1.9.14"]]])
         } else {try? input.fileHandleForWriting.close()}
         var buf=Data()
         while buf.count<2_000_000 {

@@ -6,7 +6,7 @@ import Foundation
 final class ResetTransport {
     static let shared=ResetTransport()
     let timelines=PublicTimelines()
-    let sites=ValidatedPages<PublicReset>()
+    let sites=ValidatedPages<OfficialPage.Report>()
     let indexes=ValidatedPages<NoticeLinks.IndexPage>()
     let summary=ValidatedPages<ResetIndex.Summary>()
 

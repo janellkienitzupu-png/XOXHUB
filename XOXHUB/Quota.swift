@@ -62,6 +62,7 @@ struct Snapshot: Codable {
     let source: String
     var cells: [Bucket]
     var updated = Date()
+    var earlyWeekStart:Date?
     var primary: Bucket? {
         cells.filter{$0.reset != nil}.min{ $0.reset! < $1.reset! } ?? cells.first
     }

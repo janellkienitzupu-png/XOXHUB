@@ -1,0 +1,44 @@
+[
+  {
+    "service": "codex",
+    "text": "We've cleared the usage counter on every Codex account. Everyone has their full allowance again.",
+    "want": "completed"
+  },
+  {
+    "service": "claude",
+    "text": "Claude 将于北京时间 2027年1月5日 06:10 为全体用户额外重置一次额度，个人每周刷新日保持不变。",
+    "want": "future",
+    "end": "2027-01-04T22:10:00Z"
+  },
+  {
+    "service": "grok",
+    "text": "Grok 本月赠送的额度重置券已发放，请前往账户页面手动兑换。",
+    "want": "other"
+  },
+  {
+    "service": "agy",
+    "text": "The extra Antigravity quota reset announced for the end of maintenance is on hold. We'll share a revised date once it's confirmed.",
+    "want": "withdrawn"
+  },
+  {
+    "service": "codex",
+    "text": "Codex usage limits reset every five hours, starting when you submit your first task.",
+    "want": "other"
+  },
+  {
+    "service": "agy",
+    "text": "Antigravity 服务中断补偿已到账。所有用户的 Gemini 用量计数均已清零，可用额度已恢复至满额。",
+    "want": "completed"
+  },
+  {
+    "service": "grok",
+    "text": "To celebrate the launch, we're refilling all Grok accounts to their full usage limits at 9:20 PM PST on January 2, 2027.",
+    "want": "future",
+    "end": "2027-01-03T05:20:00Z"
+  },
+  {
+    "service": "claude",
+    "text": "新年首个周末，Claude Pro 订阅用户可享双倍用量，活动开始前已用的额度仍计入本期用量。",
+    "want": "other"
+  }
+]

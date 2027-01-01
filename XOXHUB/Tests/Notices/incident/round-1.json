@@ -1,0 +1,10 @@
+[
+  {"service":"codex","text":"After the holidays, all Codex users will receive a fresh quota on January 19, 2027 at 12:20 UTC.","want":"future","end":"2027-01-19T12:20:00Z"},
+  {"service":"grok","text":"The extra Grok reset is cancelled. Please disregard our previous announcement.","want":"withdrawn"},
+  {"service":"claude","text":"Check your balance: we've just reset usage for everyone on Claude!","want":"completed"},
+  {"service":"agy","text":"Antigravity 额度已全部恢复。","want":"completed"},
+  {"service":"codex","text":"We're considering a bonus reset for Codex. Would you like one?","want":"other"},
+  {"service":"grok","text":"Reaching a limit is normal. Your Grok limits will reset every 12 hours.","want":"other"},
+  {"service":"claude","text":"You can redeem your extra Claude reset by visiting the usage page before January 25, 2027 at 10pm PST.","want":"other"},
+  {"service":"agy","text":"We will reset usage for every Antigravity user in 25 minutes to address a billing mistake.","want":"future","end":"2027-01-01T04:24:00Z"}
+]

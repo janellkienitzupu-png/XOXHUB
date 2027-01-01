@@ -1,5 +1,8 @@
 /work/
 /dist/
+/outputs/
+*.gguf
+NoticeLabels.json
 .DS_Store
 *.dmg
 *.app/

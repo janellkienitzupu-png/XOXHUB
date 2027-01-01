@@ -1,0 +1,44 @@
+[
+  {
+    "service": "codex",
+    "text": "As a New Year gift, we’ve just brought every Codex user’s remaining allowance back up to 100%.",
+    "want": "completed"
+  },
+  {
+    "service": "agy",
+    "text": "On January 4, 2027 at 16:45 UTC, we’ll give every Antigravity user a one-off reset of their usage limits.",
+    "want": "future",
+    "end": "2027-01-04T16:45:00Z"
+  },
+  {
+    "service": "claude",
+    "text": "原定于 2027 年 1 月 3 日面向全体用户进行的 Claude 额外额度重置已取消。",
+    "want": "withdrawn"
+  },
+  {
+    "service": "grok",
+    "text": "Grok 年付订阅推出新年优惠，首年价格直降 25%，各档套餐的用量上限保持不变。",
+    "want": "other"
+  },
+  {
+    "service": "claude",
+    "text": "We have a new chart to help you understand your Claude usage limits.",
+    "want": "other"
+  },
+  {
+    "service": "grok",
+    "text": "Daily limits will reset tomorrow at 12:05 PM UTC.",
+    "want": "other"
+  },
+  {
+    "service": "codex",
+    "text": "The reset is postponed until January 5, 2027 at 11:30 AM ET.",
+    "want": "future",
+    "end": "2027-01-05T16:30:00Z"
+  },
+  {
+    "service": "agy",
+    "text": "Antigravity 只是重新设置了编辑器主题，今天没有额外重置额度吗？",
+    "want": "other"
+  }
+]

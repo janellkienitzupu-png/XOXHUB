@@ -1,0 +1,10 @@
+[
+ {"service":"codex","text":"Codex 更新补偿现已发放，所有用户的配额已经重新补满。","want":"completed","fault":"offline"},
+ {"service":"claude","text":"The planned reset for Claude users has been postponed to February 4, 2027 at 8:20 am UTC.","want":"future","end":"2027-02-04T08:20:00Z","fault":"author"},
+ {"service":"agy","text":"We will reset your Gemini quota within 10 minutes.","want":"future","end":"2027-01-01T04:09:00Z","fault":"provider"},
+ {"service":"grok","text":"Grok 额外重置已取消，详情稍后公布。","want":"withdrawn","fault":"source"},
+ {"service":"codex","text":"Codex reset complete.","want":"completed","fault":"missing"},
+ {"service":"grok","text":"All Grok usage limits have been reset for trial users.","want":"other"},
+ {"service":"claude","text":"We have not reset Claude limits. Ignore any previous speculation.","want":"other"},
+ {"service":"agy","text":"Gemini usage limits will reset every two hours from now on.","want":"other"}
+]

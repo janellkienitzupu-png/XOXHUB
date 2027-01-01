@@ -1,0 +1,10 @@
+[
+  {"service":"grok","text":"We are calling off the planned Grok quota refresh.","want":"withdrawn"},
+  {"service":"codex","parent":"Tomorrow we reset Codex usage for everyone.","text":"At 6:42 pm PST!","linked":true,"want":"future","end":"2027-01-03T02:42:00Z"},
+  {"service":"claude","parent":"We will reset Claude usage for everyone tomorrow.","text":"At 11:42 pm UTC!","linked":false,"want":"unspecified"},
+  {"service":"agy","parent":"Antigravity 将于明天额外重置所有用户的额度。","text":"已延期！","linked":true,"want":"withdrawn"},
+  {"service":"claude","parent":"We will reset usage for all Claude users today.","text":"It's now live!!","linked":true,"want":"completed"},
+  {"service":"grok","text":"The planned Grok usage reset has been postponed to February 28, 2027 at 11:59 pm UTC.","want":"future","end":"2027-02-28T23:59:00Z"},
+  {"service":"agy","text":"Antigravity 个人每周重置时间保持不变。","want":"other"},
+  {"service":"codex","text":"Only selected users can claim this Codex quota refill by January 8.","want":"other"}
+]

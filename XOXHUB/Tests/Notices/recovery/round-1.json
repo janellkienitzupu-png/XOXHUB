@@ -1,0 +1,10 @@
+[
+  {"service":"grok","text":"由于服务暂时不可用，所有 Grok 用户现在已恢复满额用量。","want":"completed"},
+  {"service":"codex","text":"We'll reset your Codex usage for the launch on 2027-01-18 at 00:45 GMT.","want":"future","end":"2027-01-18T00:45:00Z"},
+  {"service":"claude","text":"We will replenish everyone's Claude quota on January 11, 2027 at noon. Exact timezone pending.","want":"unspecified"},
+  {"service":"agy","text":"Antigravity 额度已经恢复到 100％！","want":"completed"},
+  {"service":"codex","text":"Share your feedback. Should we reset Codex usage again?","want":"other"},
+  {"service":"grok","text":"We will reset your Grok usage limits every 6 hours while you are active.","want":"other"},
+  {"service":"agy","text":"Due to a bug, the Antigravity reset has been cancelled.","want":"withdrawn"},
+  {"service":"claude","text":"You can use a Claude reset card whenever you like to restart the session. No automatic changes.","want":"other"}
+]

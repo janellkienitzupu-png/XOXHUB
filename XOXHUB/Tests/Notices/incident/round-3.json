@@ -1,0 +1,10 @@
+[
+  {"service":"claude","text":"由于服务中断，Claude 全体用户的本轮用量已经恢复至满额。","want":"completed","fault":"offline"},
+  {"service":"codex","text":"Following yesterday's report, we've reset usage limits for everyone using Codex.","want":"completed","fault":"author"},
+  {"service":"agy","text":"Our Antigravity reset is postponed until January 17, 2027 at 12:45 pm PST.","want":"future","end":"2027-01-17T20:45:00Z","fault":"provider"},
+  {"service":"grok","text":"We won't reset Grok usage this weekend.","want":"withdrawn","fault":"source"},
+  {"service":"claude","text":"We will reset Claude quotas for everyone on 2027-02-01 at 03:00 UTC.","want":"future","end":"2027-02-01T03:00:00Z","fault":"missing"},
+  {"service":"codex","text":"We reset a server for maintenance. No Codex quota change.","want":"other"},
+  {"service":"agy","text":"The Antigravity reset might be postponed until maintenance is over.","want":"other"},
+  {"service":"grok","text":"Grok 账号密码已重置，当前可用额度不变。","want":"other"}
+]

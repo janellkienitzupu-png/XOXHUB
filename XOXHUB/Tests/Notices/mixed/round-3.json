@@ -1,0 +1,10 @@
+[
+  {"service":"agy","text":"Antigravity 的所有用户现在都已拿到满额配额，刚才消耗的用量已经清零。","fault":"missing","want":"completed"},
+  {"service":"claude","text":"We're postponing our livestream. We will reset Claude limits tomorrow at 2pm UTC.","want":"future","end":"2027-01-02T14:00:00Z","fault":"offline"},
+  {"service":"codex","text":"The Codex reset is now live!","fault":"author","want":"completed"},
+  {"service":"grok","text":"Grok 限额重置已推迟至北京时间 2027年1月8日 02:35，感谢理解。","fault":"provider","want":"future","end":"2027-01-07T18:35:00Z"},
+  {"service":"codex","text":"Use your remaining reset card before January 14, 2027 at 9 am PST.","fault":"source","want":"other"},
+  {"service":"claude","text":"We may reset Claude usage later if the outage continues.","want":"other"},
+  {"service":"grok","text":"We just replenished Grok limits for selected accounts.","want":"other"},
+  {"service":"agy","text":"A full quota refill for Antigravity is now available only to enterprise users.","want":"other"}
+]

@@ -14,6 +14,8 @@ extension Service {
 // Immutable compiled patterns are shared by concurrent page and X checks.
 // Only fixed, source-controlled patterns are used here.
 struct NoticeRule {
+    // "Every user" is an audience. Only a frequency is a routine cycle.
+    static let everyPeriod=#"every(?: single| other)?(?: [a-z0-9-]+){0,2} (?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|morning|night|midnight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+[hdwm])"#
     let regex:NSRegularExpression
     init(_ pattern:String) {regex=try! NSRegularExpression(pattern:pattern,options:.caseInsensitive)}
     func matches(_ s:String)->Bool {
@@ -34,7 +36,7 @@ enum OfficialPage {
     private static let tags=NoticeRule(#"<[^>]*>"#)
     private static let spaces=NoticeRule(#"\s+"#)
     private static let usage=NoticeRule(#"usage|quota|limit|额度|限额|用量|配额"#)
-    private static let blocked=NoticeRule(#"\b(?:won't|not|no|cancel\w*|delay\w*|postpone\w*|if|might|could|may(?! [0-9])|manual\w*|redeem\w*|expire\w*|card\w*|banked|example|password\w*|daily|weekly|monthly|every|regular|normally)\b|[?？]|取消|延期|推迟|可能|不会|不再|例如|每[日天周月]|手动|兑换|双倍|重置卡"#)
+    private static let blocked=NoticeRule(#"\b(?:won't|not|no|cancel\w*|delay\w*|postpone\w*|if|might|could|may(?! [0-9])|manual\w*|redeem\w*|expire\w*|card\w*|banked|example|password\w*|daily|weekly|monthly|\#(NoticeRule.everyPeriod)|regular|normally)\b|[?？]|取消|延期|推迟|可能|不会|不再|例如|每[日天周月]|手动|兑换|双倍|重置卡"#)
     private static let automatic=NoticeRule(#"\b(?:(?:we will|we'll|we are|we're) (?:automatically )?reset(?:ting)? (?:all |your |the |everyone's |codex |grok |claude |antigravity )*(?:usage|rate limits?|limits?|quotas?)|(?:usage|limits?|quotas?) will (?:be )?automatically reset|(?:automatic|global|one-time) reset (?:will (?:happen|occur|take place|be applied)|is scheduled))\b"#)
     static let chineseAutomatic=NoticeRule(#"(?:额外|全局|一次性|全体用户|所有用户|全量)[^。！？\n]{0,60}重置|重置[^。！？\n]{0,40}(?:所有用户|全体用户)(?:的)?(?:配额|额度|限额|用量)"#)
     static let deadline=NoticeRule(#"\b(?:by|before|within)\b|之前|\d(?:分|点)?前|以内"#)
@@ -52,7 +54,23 @@ enum OfficialPage {
 
     // Official help pages include long explanatory sections. Only normalize
     // markup in paragraphs that could actually contain a dated reset.
+    struct Report {
+        let result:PublicReset
+        var excerpts:[String]
+        var expires:Date {([result.end].compactMap{$0}+excerpts.compactMap(OfficialPage.absoluteTime)).min() ?? .distantFuture}
+        func verified(_ s:Service,at now:Date,classifier:NoticeClassifier?) async ->PublicReset {
+            guard let classifier,result.state != .announced else{return result}
+            for text in excerpts {
+                if let notice=await NoticeMeaning.siteForecast(text,service:s,now:now,classifier:classifier) {return notice}
+            }
+            return result
+        }
+    }
     static func check(_ data:Data,service:Service,at now:Date)throws->PublicReset {
+        try scan(data,service:service,at:now).result
+    }
+    static func scan(_ data:Data,service:Service,at now:Date)throws->Report {
+        var excerpts=[String]()
         guard data.count<2_000_000,let raw=String(data:data,encoding:.utf8) else{throw Issue("官网格式有变")}
         let html=hidden.replacing(raw,with:" ")
         let source=html as NSString
@@ -61,16 +79,21 @@ enum OfficialPage {
         for m in blocks.regex.matches(in:html,range:NSRange(location:0,length:source.length)) {
             let block=source.substring(with:m.range(at:1))
             if !readable && usage.matches(block) {readable=usage.matches(plainText(block))}
-            guard block.contains("20"),block.localizedCaseInsensitiveContains("reset") || block.contains("重置") else{continue}
-            let text=plainText(block)
-            guard !blocked.matches(text),automatic.matches(text) || chineseAutomatic.matches(text),
-                  let time=absoluteTime(text),time>now,time.timeIntervalSince(now)<86400*90 else{continue}
+            guard block.contains("20") else{continue}
+            let full=plainText(block)
+            guard !blocked.matches(full),OfficialPost.fitsPublicScope(full,service:service),
+                  let text=OfficialPost.timingSentence(full),let time=absoluteTime(text),
+                  time>now,time.timeIntervalSince(now)<86400*90 else{continue}
+            guard automatic.matches(text) || chineseAutomatic.matches(text) else{
+                if excerpts.count<3,usage.matches(text),NoticeMeaning.eligible(text) {excerpts.append(text)}
+                continue
+            }
             if time<(earliest?.end ?? .distantFuture) {
                 earliest=PublicReset(state:.announced,post:service.resetInfo,end:time,deadlineOnly:deadline.matches(text))
             }
         }
         guard readable else{throw Issue("官网信息暂时无法读取")}
-        return earliest ?? PublicReset(state:.none)
+        return Report(result:earliest ?? PublicReset(state:.none),excerpts:excerpts)
     }
 
     private static let zones=["pt":"America/Los_Angeles","et":"America/New_York","pst":"Etc/GMT+8","pdt":"Etc/GMT+7",

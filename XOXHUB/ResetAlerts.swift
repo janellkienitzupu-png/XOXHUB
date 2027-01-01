@@ -20,7 +20,7 @@ extension Store {
                 defaults.set(Array(delivered.suffix(128)),forKey:key)
                 onEvent(Event(service:s,date:now,source:s.title,work:text,resetAlert:true))
             }
-            if let item=schedule.entries[id],item.pending(now),let link=item.post,
+            if let item=schedule.visibleEntry(s,account:values[s],at:now),item.pending(now),let link=item.post,
                let checked=item.checked,(-300...120).contains(now.timeIntervalSince(checked)) {
                 let token="preview:"+id+":"+(item.end.map{String(Int($0.timeIntervalSince1970))} ?? link)
                 let info=item.end==nil ? "具体时间待公布":item.timeLabel+"\n"+item.rangeText
